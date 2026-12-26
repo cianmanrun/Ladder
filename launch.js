@@ -1,4 +1,4 @@
-import { $, facts } from './common.js?v=od3'
+import { $, facts } from './common.js?v=od4'
 import { note } from './note.js'
 note($('note'))(0)
 const val = (id) => $(id).value.trim(),
