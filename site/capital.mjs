@@ -40,7 +40,7 @@ export function focusLimits(rows) {
     .sort((a, b) => a.lo - b.lo)
   const [a, b] = series
   const extent = Math.max(a.hi, b.hi)
-  const pad = Math.max((a.hi - a.lo + (b.hi - b.lo)) * 0.24, a.hi * 0.0006, extent * 0.00005)
+  const pad = Math.max((a.hi - a.lo + (b.hi - b.lo)) * 0.24, a.hi * 0.0006, extent * 0.000005)
   const min = Math.max(0, a.lo - pad),
     max = extent + pad
   const cut = a.hi + pad,
@@ -52,7 +52,7 @@ export function focusAxis(rows, height) {
   const bounds = focusLimits(rows)
   const { min, max, cut, resume } = bounds
   if (cut === undefined) return { bounds, offset: (v) => (height * (v - min)) / (max - min) }
-  const gap = 62
+  const gap = 36
   const scale = (height - gap) / (cut - min + (max - resume))
   const offset = (v) => (v <= cut ? (v - min) * scale : v >= resume ? height - (max - v) * scale : NaN)
   return { bounds, offset }

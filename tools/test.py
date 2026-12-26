@@ -55,12 +55,14 @@ with sync_playwright() as pw:
                     assert abs(value('#cap-now')/value('#cap-one')/float(text('#progress')[:-1].replace(',',''))*100-1)<0.001
                 check_readout()
                 assert loc('#gauge [data-cap]').count()==2
+                assert loc('#gauge path:not([data-cap]), #gauge #cap-gap, #gauge line').count()==0
+                assert loc('#gauge svg').evaluate('''svg=>[...svg.querySelectorAll('text')].every(t=>+t.getAttribute('x')>svg.clientWidth-73||+t.getAttribute('y')>+svg.dataset.baseline)''')
                 loc('#gauge').hover(position={'x':6, 'y':44})
                 check_readout()
                 assert loc('#cap-probe circle').count()==2
                 click('button[data-scale="linear"]')
                 ratio=loc('#gauge svg').evaluate('''svg=>{
-                    const dy=k=>svg.dataset.baseline-svg.querySelector('[data-cap='+k+']').nextElementSibling.getAttribute('cy')
+                    const dy=k=>svg.dataset.baseline-svg.querySelector('[data-cap='+k+']').getPointAtLength(0).y
                     return dy('actual')/dy('target')
                 }''')
                 loc('#gauge').hover(position={'x':6, 'y':44})

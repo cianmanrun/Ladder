@@ -1,4 +1,4 @@
-import { observation, limits, at, focusAxis, coverage, gapChange } from './capital.mjs?v=bo3'
+import { observation, limits, at, focusAxis, coverage, gapChange } from './capital.mjs?v=bo4'
 import { $, rpc, request, supplyInfo } from './common.js?v=od4'
 const mint = $('trading').dataset.mint
 const snapshots = new Map()
@@ -116,22 +116,16 @@ function details(i) {
       : Math.abs(change) < 0.005
         ? 'Gap unchanged'
         : (change > 0 ? 'Narrowed by ' : 'Widened by ') + usd(Math.abs(change))
-  const label = $('cap-gap')
-  if (label) label.textContent = gap
   $('next-level').textContent = [
-    label ? '' : gap,
+    gap,
     trend ? trend + (i ? ' since ' + durationLabel(rows[0].t, o.t) + ' UTC' : '') : '',
   ]
     .filter(Boolean)
     .join(' · ')
   $('next-level').hidden = !$('next-level').textContent
-  const baseline = Number(box.querySelector('svg').dataset.baseline)
   const x = coords[i]
-  const guide = (from, to) =>
-    '<path d="M' + x + ' ' + from + 'V' + to + '" stroke="#999" stroke-dasharray="3 3"/>'
   $('cap-probe').innerHTML = active
-    ? (label ? guide(8, +label.dataset.top) + guide(+label.dataset.bottom, baseline) : guide(8, baseline)) +
-      ['actual', 'target']
+    ? ['actual', 'target']
         .map(
           (k) =>
             '<circle cx="' +
@@ -180,7 +174,7 @@ function render() {
   const bounds = axis?.bounds ?? limits(rows, log)
   const split = bounds.cut !== undefined
   $('axis-note').textContent = split
-    ? 'Axis break · An empty USD range is omitted. Select Linear to see the full gap.'
+    ? '// marks a skipped range on the USD axis. Linear shows the full gap.'
     : mode === 'focus'
       ? 'Focus fits both lines to the observed USD range.'
       : log
@@ -205,17 +199,7 @@ function render() {
     '">' +
     label +
     '</text>'
-  const grid = (v, label, zero = false) =>
-    '<path d="M' +
-    left +
-    ' ' +
-    v +
-    'H' +
-    right +
-    '" stroke="' +
-    (zero ? '#999' : '#e5e5e5') +
-    '"/>' +
-    text(w - 1, v + 4, label)
+  const tickLabel = (v, label) => text(w - 1, v + 4, label)
   let svg = ''
   if (split) {
     const { min, max, cut, resume } = bounds
@@ -233,40 +217,24 @@ function render() {
       const step = [1, 2, 2.5, 5, 10].map((v) => v * factor).find((v) => v >= raw) ?? raw
       for (let k = Math.ceil(lo / step); k <= Math.floor(hi / step); k++) {
         const v = k * step
-        if (v >= lo && v <= hi) svg += grid(y(v), tick(v))
+        if (v >= lo && v <= hi) svg += tickLabel(y(v), tick(v))
       }
     }
-    svg +=
-      '<g data-axis-break=""><path stroke="#888" fill="none" d="M' +
-      (right - 5) +
-      ' ' +
-      (mid + 1) +
-      'l10 -6m-10 11l10 -6"/>' +
-      '<text id="cap-gap" x="' +
-      left +
-      '" y="' +
-      (mid + 5) +
-      '" fill="#141414" font-size="15" font-weight="550" data-top="' +
-      upper +
-      '" data-bottom="' +
-      lower +
-      '"></text>' +
-      text(w - 1, mid + 4, 'Axis break', 'end', 11) +
-      '</g>'
+    // Keep the break sign in the tick-label margin, outside the data rectangle.
+    svg += text(w - 1, mid + 4, '//', 'end', 12)
   } else if (log) {
     const decades = Math.round(Math.log10(bounds.max / bounds.min))
     const stride = Math.max(1, Math.ceil((26 * decades) / (bottom - top)))
     for (let i = 0; i <= decades; i += stride) {
       const v = bounds.max / 10 ** i
-      svg += grid(y(v), usd(v))
+      svg += tickLabel(y(v), usd(v))
     }
   } else {
     for (let i = 0; i <= 4; i++) {
       const v = bounds.min + ((bounds.max - bounds.min) * i) / 4
-      svg += grid(
+      svg += tickLabel(
         y(v),
         axis ? '$' + v.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 6 }) : usd(v),
-        !v,
       )
     }
   }
@@ -292,10 +260,8 @@ function render() {
       r[key + 'Y'] = v
       const cut = !i || r.t - rows[i - 1].t > 1800
       d += (cut ? 'M' : 'L') + x.toFixed(4) + ' ' + v.toFixed(4)
-      const end = i === rows.length - 1,
-        isolated = !end && rows[i + 1].t - r.t > 1800
-      if (cut || isolated || end || rows.length < 24)
-        dots += '<circle cx="' + x + '" cy="' + v + '" fill="' + color + '" r="' + (end ? 3.8 : 1.9) + '"/>'
+      const isolated = cut && (i === rows.length - 1 || rows[i + 1].t - r.t > 1800)
+      if (isolated) dots += '<circle cx="' + x + '" cy="' + v + '" fill="' + color + '" r="2.5"/>'
     })
     const attr = 'data-cap="' + key + '"'
     svg +=
