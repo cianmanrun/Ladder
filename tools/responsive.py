@@ -12,7 +12,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(channel="chrome",headless=True)
  p=b.new_page(locale='en-US')
  issues=[]
- for path in ['','rules/','coins/','proof/','history/','launch/']:
+ for path in ['','rules/','coins/','proof/','history/','analytics/','launch/']:
   p.goto(f'http://127.0.0.1:{server.server_port}/'+path)
   p.wait_for_timeout(220)
   for w in [320,360,390,414,480,680,768,850,851,960,1024,1280,1600]:

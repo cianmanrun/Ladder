@@ -1,0 +1,50 @@
+<section class="lead an-intro">
+<h1>Buyback analytics</h1>
+<p>What does it cost to buy back another <em>1%</em> of $BURNONE? Each full interval covers 10 million tokens from the original billion.</p>
+<div class="linkbar"><a href="#replay">Replay the experiment</a><a href="#method">Calculation notes</a><a href="@/history/">Wallet activity</a></div>
+<p id="an-state" role="status">Checking the official mint…</p>
+</section>
+<div id="analysis" hidden>
+<section id="intervals" class="an-block">
+<div class="heading"><h2>Cost per 1%</h2><button class="text" id="an-export">Export allocations CSV</button></div>
+<div class="an-grid">
+<div class="an-plot">
+<div class="an-key"><span>SOL spent</span><span id="an-count"></span></div>
+<div id="an-bars" role="group" aria-label="Choose a buyback interval"></div>
+<div class="an-key"><span>Cumulative share bought back</span><span>Outline = in progress</span></div>
+<p id="an-comparison"></p>
+</div>
+<aside id="an-detail" aria-live="polite"></aside>
+</div>
+<details id="an-receipts"><summary id="an-summary">Underlying transactions</summary><div id="an-parts"></div></details>
+</section>
+<section id="replay" class="an-block">
+<div class="heading"><h2>Replay the experiment</h2><span id="an-step"></span></div>
+<p>Follow the two wallets, one event at a time. A buyback leaves the $1 target unchanged. A burn lowers it by one dollar for every token destroyed.</p>
+<div class="an-grid">
+<div class="an-plot">
+<div class="an-key"><span>Market cap at $1 · tracked burns only</span><span>USD</span></div>
+<div class="an-axis"><span id="an-high"></span><span id="an-low"></span><div id="an-curve"></div></div>
+<input id="an-range" class="slider" type="range" min="0" value="0" aria-label="Replay position">
+<div class="an-key"><span>First receipt</span><span>Latest receipt</span></div>
+<div class="an-controls">
+<button type="button" id="an-play">Play</button>
+<button type="button" class="plain" id="an-back" aria-label="Previous event">Prev</button>
+<button type="button" class="plain" id="an-forward" aria-label="Next event">Next</button>
+<select id="an-speed" aria-label="Replay speed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>
+<button type="button" class="text" id="an-skip">Next burn</button>
+</div>
+</div>
+<aside id="an-event"></aside>
+</div>
+</section>
+</div>
+<section class="an-block" id="method">
+<h2>Calculation notes</h2>
+<ol class="steps">
+<li><b>Cost &amp; price</b><span>Both wallets count. We use the SOL spent inside each verified swap, excluding the launch purchase, network fees and unrelated tips. Average price is total allocated SOL divided by tokens bought.</span></li>
+<li><b>Split trades</b><span>When a swap crosses a 10M boundary, each interval receives its proportional cost, rounded to the nearest lamport. The last part receives the remainder. Open intervals show actual purchases so far.</span></li>
+<li><b>Time &amp; order</b><span>The clock starts at the first buyback or the preceding interval’s completion and stops at the last included purchase. Replay advances by event, ordered by slot. Ties use signature order, with a purchase before a burn in the same transaction.</span></li>
+<li><b>What changed?</b><span>Start with one billion tokens and subtract only finalized burns signed by the two tracked wallets. The result at $1 is a reference valuation. Other holders’ burns can lower the actual supply further. This is not a price forecast.</span></li>
+</ol>
+</section>

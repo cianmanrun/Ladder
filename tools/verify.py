@@ -18,7 +18,7 @@ class Links(HTMLParser):
                     if url.fragment:
                         assert 'id="'+url.fragment+'"' in target.read_text(encoding='utf8')
 pages=list(root.rglob("*.html"))
-assert len(pages)==8
+assert len(pages)==9
 for page in pages:
     s=page.read_text(encoding="utf8")
     Links().feed(s)
@@ -37,4 +37,4 @@ assert '<title>BurnOne · The $1 Experiment</title>' in home and 'Two curves. On
 assert 'id="trading"' in home and 'id="gauge"' in home
 assert 'id="plot"' not in home and 'id="note"' not in home
 assert 'id="plot"' in (root/'rules/index.html').read_text(encoding='utf8')
-print('8 independent routes verified')
+print('9 independent routes verified')

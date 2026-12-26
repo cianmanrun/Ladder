@@ -65,3 +65,26 @@ python tools/test.py https://cianmanrun.github.io/Ladder/
 ## Publication
 
 GitHub Pages serves only the contents of site/ from the root of gh-pages. Publish that tree as a new commit on top of the current gh-pages tip. Do not publish the repository root.
+
+## Buyback analytics
+
+Open `/analytics/` for the 1% intervals and `/analytics/#replay` for event playback.
+Both views share the Activity receipt stream. Filters on the ledger below the
+analysis only affect that list. These reports never request wallet signatures.
+
+Each 10,000,000-token interval uses the original 1,000,000,000 supply and six
+decimals. A purchase spanning boundaries is split by units, rounding the
+cumulative allocated lamports at each boundary and assigning the final remainder
+to the last slice. The CSV repeats full swap amounts for reference. Sum only
+the allocated columns. The time span includes idle time from the previous
+boundary to the final included purchase. The initial clock starts on the first buy.
+
+Playback orders finalized receipts by slot, then signature, with buys before
+burns on a shared signature. It shows the reference valuation at one dollar
+after burns by the configured wallets only. The homepage uses current mint
+supply, which also reflects burns made by other holders.
+
+Rebuild with `python tools/build.py`. Run `npm test`, `python tools/verify.py`
+and `python tools/analytics_browser.py` (Playwright and Chrome). The browser
+check uses the live public mint feed and tests export, receipts, playback,
+keyboard controls and responsive layouts.

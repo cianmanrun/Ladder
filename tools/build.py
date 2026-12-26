@@ -18,7 +18,7 @@ pump='https://pump.fun/'
 ca_button='<button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button>'
 def page(path,title,body,active='',module=''):
     p='../'*path.count('/') or './'
-    header=''.join(f'<a href="{p}{href}"'+(' aria-current="page"' if active==label else '')+f'>{label}</a>' for label,href in [('Launch','launch/'),('Coins','coins/'),('Rewards','rewards/'),('Activity','history/'),('Proof','proof/'),('Rules','rules/')])
+    header=''.join(f'<a href="{p}{href}"'+(' aria-current="page"' if active==label else '')+f'>{label}</a>' for label,href in [('Launch','launch/'),('Coins','coins/'),('Rewards','rewards/'),('Activity','history/'),('Analytics','analytics/'),('Proof','proof/'),('Rules','rules/')])
     write(path+'index.html',f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,7 +27,7 @@ def page(path,title,body,active='',module=''):
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo17"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo19"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
@@ -38,7 +38,7 @@ def page(path,title,body,active='',module=''):
 <script type="module" src="{p}common.js?v=bo7"></script>
 <script type="module" src="{p}official.js?v=bo13"></script>
 {f'<script type="module" src="{p}{module}.js?v=bo18"></script>' if module else ''}
-{f'<script type="module" src="{p}activity.js?v=bo16"></script>' if 'id="ledger"' in body else ''}
+{f'<script type="module" src="{p}activity.js?v=bo19"></script>' if 'id="ledger"' in body else ''}
 {f'<script type="module" src="{p}registry.js?v=bo17"></script>' if 'data-protocol=' in body else ''}
 </body></html>""")
 
@@ -111,6 +111,7 @@ def ledger(full=False):
     controls='<div id="filters" role="group" aria-label="Activity type" hidden><button aria-pressed="true">All</button><button aria-pressed="false">Buyback</button><button aria-pressed="false">Burn</button></div>' if full else ''
     if full: controls='<div class="ledger-actions"><select id="wallet-filter" aria-label="Filter activity by wallet"><option value="-1">Both wallets</option><option value="0">Wallet 1 · Reserve</option><option value="1">Wallet 2 · GMGN</option></select>'+controls+'<button class="text" id="ledger-csv" disabled>Export all CSV</button></div>'
     more='<a href="@/coins/">View launches</a>' if full else '<a href="@/history/">All activity</a>'
+    if not full: more+='<a href="@/analytics/">Buyback analytics</a>'
     return f"""<section id="ledger" data-wallet="{wallet}" data-start-slot="486182878" data-extra="{",".join(extra)}" data-size="{12 if full else 5}">
 <div class="ledger-head"><h2>Buybacks &amp; Burns</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="{wallet}" href="https://solscan.io/account/{wallet}">{wallet[:5]}…{wallet[-5:]}</a>{links}</div></div>
 <div id="totals" class="facts" hidden></div>
@@ -182,13 +183,16 @@ page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a
 <p>Solana mainnet · 80 / 20 fee split. Publishing makes the metadata public even if you cancel later. When needed, approve an address table first, then the launch. Table rent is charged separately.</p>
 <button id="download" class="text">Export JSON draft</button>"""+approval+"""</dialog>""","Launch","launch")
 page('history/','Activity',"""
-<section class="lead"><h1>Activity</h1><p>Follow both BurnOne wallets on Solana. Each entry links to a finalized transaction.</p></section>"""+ledger(True)+"""
+<section class="lead"><h1>Activity</h1><p>Follow both BurnOne wallets on Solana. Each entry links to a finalized transaction.</p><div class="linkbar"><a href="@/analytics/">Buyback analytics</a><a href="@/analytics/#replay">Replay the experiment</a></div></section>"""+ledger(True)+"""
 <section><h2>What counts as evidence?</h2><ol class="steps">
 <li><b>Launch</b><span>A successful creation transaction identifies the mint and its initial supply.</span></li>
 <li><b>Creator fees</b><span>Confirmed transfers must link the fee source to a project reserve. An unrelated deposit does not count.</span></li>
 <li><b>Buyback</b><span>The launch purchase is excluded. Tracked wallets must spend SOL or wrapped SOL and receive $BURNONE on Pump.fun or PumpSwap. This includes GMGN orders with a verifiable Pump swap. Totals include swap fees and exclude network fees and account rent. Separate tips, interface fees and unsupported routes are excluded.</span></li>
 <li><b>Burn</b><span>A tracked wallet must sign a successful SPL burn of its own $BURNONE. Transfers and burns by other holders are excluded.</span></li>
 </ol><div class="linkbar"><a href="@/proof/">Check a burn</a><a href="@/rules/">Read the method</a></div></section>""",'Activity')
+
+analytics=(root/'tools/analytics.html').read_text(encoding='utf8')
+page('analytics/','Buyback analytics',analytics+ledger(True),'Analytics','analytics')
 
 rewards=(root/'tools/rewards.html').read_text(encoding='utf8')
 page('rewards/','Creator rewards',rewards.replace('id="examples"', 'id="examples" data-records="'+html.escape((root/'tools/launches.json').read_text(encoding='utf8'))+'"')+approval+'</dialog>','Rewards','rewards')

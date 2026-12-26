@@ -20,8 +20,8 @@ async function preload(s){
         !Number.isSafeInteger(data.through)||data.through<=s.floor||data.accounts?.length!==wallets.length||
         !data.accounts.every(a=>valid(a)))return
     const rows=data.rows.map(r=>{
-      if(!valid(r.sig,64)||!wallets.includes(r.wallet)||!['Burn','Buyback'].includes(r.kind)||
-         !Number.isSafeInteger(r.slot)||r.slot>data.through||r.decimals!==6||!/^\d+$/.test(r.paid)||!/^\d+$/.test(r.units))throw Error('Bad index')
+      if(typeof r.sig!=='string'||!valid(r.sig,64)||!Number.isSafeInteger(r.t)||Math.abs(r.t)>8640000000000||!wallets.includes(r.wallet)||!['Burn','Buyback'].includes(r.kind)||
+         !Number.isSafeInteger(r.slot)||r.slot>data.through||r.decimals!==6||!/^\d+$/.test(r.paid)||!/^\d+$/.test(r.units)||BigInt(r.units)<=0n||BigInt(r.units)>1000000000000000n||(r.kind==='Buyback')!==(BigInt(r.paid)>0n))throw Error('Bad index')
       return {...r,units:BigInt(r.units),paid:BigInt(r.paid)}
     })
     for(const r of rows)if(!s.rows.some(x=>x.sig===r.sig&&x.kind===r.kind&&x.wallet===r.wallet)){
@@ -92,6 +92,18 @@ function render(s) {
     partial ? 'Verifying history · partial totals' :
     (rows.length ? 'Finalized on Solana' : filter === 'All' ? 'No verified buybacks or burns yet' : 'No matching entries') +
     ' · Checked ' + s.time + ' UTC'
+  if ($('an-state')) {
+    const ready = Boolean(s.ready && !partial)
+    const indexed = s.streams.some(x=>!x.ready)
+    const buys = s.rows.filter(r=>r.kind==='Buyback').length
+    const count = buys+' buybacks · '+(s.rows.length-buys)+' burns · Both wallets'
+    const state = s.failed ? 'Connection interrupted. Retrying…' :
+      indexed ? 'Index through slot '+s.floor.toLocaleString('en-US')+' · Checking newer receipts…' :
+      'Checked '+s.time+' UTC'
+    const message = !ready ? (s.failed ? 'Retrying receipt checks. Figures may be incomplete.' : 'Checking finalized history…') :
+      !s.rows.length ? 'No finalized activity yet. '+state : count+' · '+state
+    window.dispatchEvent(new CustomEvent('burnone:analysis',{detail:{mint:s.mint,rows:s.rows,ready,message}}))
+  }
 }
 $('pager').firstElementChild.onclick = () => { page--; render(run) }
 $('pager').lastElementChild.onclick = () => { page++; render(run) }
@@ -255,6 +267,7 @@ onToken(mint => {
   $('sync').textContent = mint ? 'Reading finalized transactions…' :
     'Waiting for the official $BURNONE mint. Only finalized reserve buybacks and burns will appear here.'
   window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint,rows:[]}}))
+  window.dispatchEvent(new CustomEvent('burnone:analysis',{detail:{mint,ready:false,message:$('sync').textContent}}))
   refresh()
 })
 resume()
