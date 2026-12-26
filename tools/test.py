@@ -41,11 +41,13 @@ with sync_playwright() as pw:
             def wait(sel): loc(sel).first.wait_for(timeout=25000)
             if i==0:
                 assert loc('#plot, #note, #watch').count()==0
+                assert text('.official-ca b')=='$ONEEXP'
+                assert '$ONEEXP' not in text('#trading')
                 assert text('.linkbar a')=='Launch a coin'
-                assert 'Launched on One Dollar' in text('#launches')
+                assert 'Launched on The $1 Experiment' in text('#launches')
                 wait('#trace svg')
                 wait('#gauge svg')
-                assert loc('#trading').get_attribute('data-mint') in loc('.sampled').get_attribute('href')
+                assert loc('#trading').get_attribute('data-mint') in loc('.test-mint').get_attribute('href')
                 for frame in ['1h','6h','7d','24h']:
                     click('[data-window="'+frame+'"]')
                     wait('#trace svg')

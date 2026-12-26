@@ -22,11 +22,15 @@ assert len(pages)==7
 for page in pages:
     s=page.read_text(encoding="utf8")
     Links().feed(s)
+    assert 'The $1 Experiment</title>' in s and 'One Dollar' not in s
+    assert 'The $1 Experiment</a>' in s and 'The $1 Experiment · $ONEEXP</span>' in s
+    assert '<b>$ONEEXP</b><span>CA TBA</span>' in s
     assert s.count('<h1')==1
     assert not any(0x4e00<=ord(c)<=0x9fff for c in s)
 
 assert all(not (root/d).exists() for d in ('records.js','transactions','data','c','u'))
 home=(root/'index.html').read_text(encoding='utf8')
+assert '<title>The $1 Experiment</title>' in home and 'Two curves. One experiment. Can buybacks and burns bring them together at one dollar?' in home
 assert 'id="trading"' in home and 'id="gauge"' in home
 assert 'id="plot"' not in home and 'id="note"' not in home
 assert 'id="plot"' in (root/'rules/index.html').read_text(encoding='utf8')
