@@ -17,7 +17,7 @@ export function observation(row) {
     return null
   const supply = Number(raw) / 10 ** decimals
   return supply > 0 && Number.isFinite(supply * p)
-    ? { t, slot, trade, p, source, supply, actual: p * supply, target: supply }
+    ? { t, slot, raw, decimals, trade, p, source, supply, actual: p * supply, target: supply }
     : null
 }
 export function limits(rows, log) {
@@ -110,4 +110,41 @@ export function coverage(seconds) {
 export function at(n, bounds, log) {
   const f = log ? Math.log10 : (v) => v
   return (f(n) - f(bounds.min)) / (f(bounds.max) - f(bounds.min))
+}
+
+// Use the NEXT finalized supply as a floor at a closed candle. Add back only
+// burns strictly later than the close and already included in that supply.
+// A revoked mint authority is required. Never fabricate prices between closes.
+export function matchedCloses(live, candles, burns) {
+  if (live.length<2 || !candles.length) return []
+  const seen=new Set(), events=[]
+  for(const b of burns){
+    if(!b.sig || seen.has(b.sig) || !Number.isSafeInteger(b.slot) ||
+       !Number.isSafeInteger(b.t) || b.kind!=='Burn' || !/^\d+$/.test(String(b.units)))continue
+    events.push(b)
+    seen.add(b.sig)
+  }
+  events.sort((a,b)=>b.slot-a.slot)
+  const results=[], exact=new Set(live.map(o=>o.t))
+  let j=live.length-1,k=0,restored=0n
+  for(let i=candles.length-1;i>=0;i--){
+    const {t,p,source,step}=candles[i]
+    if(!Number.isSafeInteger(t)||!Number.isFinite(p)||p<=0||exact.has(t)||t>=live.at(-1).t)continue
+    while(j>0&&live[j-1].t>t){j--;restored=0n}
+    if(j===0)break
+    const a=live[j-1],b=live[j]
+    if(a.decimals!==b.decimals || a.slot>=b.slot || BigInt(a.raw)<BigInt(b.raw))continue
+    while(k<events.length && events[k].slot>b.slot)k++
+    while(k<events.length && events[k].slot>a.slot && events[k].t>t){
+      if(events[k].decimals===b.decimals)restored+=BigInt(events[k].units)
+      k++
+    }
+    const lower=BigInt(b.raw)+restored
+    if(lower>BigInt(a.raw))continue
+    const supply=Number(lower)/10**b.decimals
+    results.push({t,p,supply,target:supply,actual:supply*p,trade:t,step,source,anchor:b.slot,
+      reconstructed:true,bound:lower<BigInt(a.raw)})
+    exact.add(t)
+  }
+  return results.reverse()
 }

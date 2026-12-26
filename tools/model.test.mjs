@@ -13,7 +13,7 @@ assert.deepEqual(
   budget(1000000000).rows.map((r) => r.spend),
   [80000000, 144000000, 172800000, 161280000],
 )
-import { observation, limits, at, coverage, historyPoints, gapChange } from '../site/capital.mjs'
+import { matchedCloses, observation, limits, at, coverage, historyPoints, gapChange } from '../site/capital.mjs'
 for (const price of [0.000001, 0.75, 1, 2.4]) {
   const p = observation([1200, 9000, '90000000', 6, 1199, price])
   assert.equal(p.target, 90)
@@ -76,3 +76,16 @@ assert.equal(gapChange({ target: 100, actual: 90 }, { target: 100, actual: 110 }
 assert.equal(coverage(622), '10m')
 assert.equal(coverage(3900), '1h 5m')
 console.log('Market cap continuous scale, burn reconstruction, gap and coverage checks passed')
+
+{
+  const live=[observation([100,10,'1000',1,99,.05]),observation([3000,300,'800',1,2999,.1])]
+  const prices=[55,200,600,3000,4000].map(t=>({t,p:.1,step:60,source:'Jupiter'}))
+  const burn={sig:'a',slot:50,t:500,units:150n,kind:'Burn',decimals:1}
+  const out=matchedCloses(live,prices,[burn,burn,{...burn,sig:'b',slot:500,t:5000}])
+  assert.deepEqual(out.map(r=>[r.t,r.target,r.actual,r.bound]),[[200,95,9.5,true],[600,80,8,true]])
+  assert.equal(matchedCloses(live,prices,[{...burn,units:200n}])[0].bound,false)
+  assert.equal(matchedCloses(live,[],[burn]).length,0)
+  assert.equal(matchedCloses(live.slice(1),prices,[burn]).length,0)
+  assert.equal(matchedCloses(live,prices,[{...burn,units:400n}]).length,1)
+  assert.ok(out.every(r=>r.actual/r.target===r.p))
+}

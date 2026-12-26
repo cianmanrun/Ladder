@@ -31,6 +31,8 @@ def supply():
         raise ValueError('Not a mint')
     info = account['parsed']['info']
     t = rpc('getBlockTime', [slot])
+    if info.get('mintAuthority','unknown') is not None:
+        raise ValueError('Historical reconstruction requires revoked mint authority')
     if abs(time.time() - t) > 240:
         raise ValueError('Stale block time')
     return [t, slot, info['supply'], info['decimals']]
@@ -49,6 +51,21 @@ def collect(rows):
     n = 1000 if len(rows)>1 else 10
     data = fetch(f'https://datapi.jup.ag/v2/charts/{MINT}?interval=1_SECOND&baseAsset=USD&candles={n}&to={stamp}')
     return [x for r in rows if (x:=priced(r, data['candles']))]
+
+def minute_closes(end,previous):
+    # Only completed USD candles. Keep the original bucket time and close.
+    start=end-8*86400
+    values={t:p for t,p in previous if start<=t and t+60<=end}
+    stamp=datetime.fromtimestamp(end,timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    try:
+        data=fetch(f'https://datapi.jup.ag/v2/charts/{MINT}?interval=1_MINUTE&baseAsset=USD&candles=720&to={stamp}')
+        for bar in data['candles']:
+            t,p=int(bar['time']),float(bar['close'])
+            if start<=t and t+60<=end and t%60==0 and p>0 and math.isfinite(p):
+                values[t]=p
+    except (ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+        print('Minute history unavailable. Keeping prior closes.')
+    return sorted(values.items())
 
 def main_pair():
     pairs = fetch('https://api.dexscreener.com/tokens/v1/solana/' + MINT)
@@ -113,7 +130,8 @@ if __name__ == '__main__':
     last = [snapshot()]
     now = last[0][0]
     records = {row[1]:row for row in before+last if now-8*86400 <= row[0] <= now}
-    output = dict(mint=MINT, rows=sorted(records.values()))
+    output = dict(mint=MINT, rows=sorted(records.values()), fixedMint=True,
+                  closes=minute_closes(now,existing.get('closes',[]) if before else []))
     try:
         output['market']=pool_swaps()
         print('Saved',len(output['market']['swaps']),'public swaps')
