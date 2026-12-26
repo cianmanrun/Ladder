@@ -1,43 +1,46 @@
-# Ladder public frontend archive
+# The One Dollar Experiment
 
-[Browse the archive](https://cianmanrun.github.io/Ladder/) · [Original site](https://ladderx.lol/)
+[Open the experiment](https://cianmanrun.github.io/Ladder/) · [Rules](https://cianmanrun.github.io/Ladder/rules/) · [Check a burn](https://cianmanrun.github.io/Ladder/proof/)
 
-Independent, dated capture of the public Ladder frontend on 26 December 2026 UTC. No affiliation with the original operator is implied. Original authors retain their rights. The archive never requests wallet access or sends a transaction.
+Explore how much a token would need to be worth for one unit to trade at a dollar. The starting scenario uses one billion tokens and a hypothetical fixed valuation. The interactive chart and engraved note share the same supply calculation. A market can reprice at any time. The intersection is arithmetic, not a forecast or a guarantee of liquidity.
 
-## Files
+## What runs here
 
-- **site/** contains the deployable read-only version. The gh-pages branch serves this directory at /Ladder/.
-- **archive/ladderx-public.zip** contains the published HTML, JavaScript (including the original launch and wallet modules), styles, fonts, images, and public JSON responses. Paths for API responses are normalized to files. Third-party analytics tags are excluded. See **archive/manifest.json** for SHA-256 checksums. This is source material for inspection. Serve site/ for browsing.
-- **archive/screenshots/** shows the original public routes in desktop and phone viewports. These screenshots were captured separately from the charts, so timestamps can vary.
-- **archive/desktop-2026-12-24/** preserves the previous 23-file local project including its local server. Its original Git tree is retained in commit 8881893e5dc633440cae4346c341fe2a8289201c.
-- **tools/** contains the static build, archive checks and Chrome smoke tests.
+- The homepage calculates remaining supply, implied price and the gap to a dollar. Rules contains a second calculator using integer lamports for a proposed creator fee split and four successive buy budgets.
+- Coins reads Solana mint data and DEX Screener prices on demand. Valuation uses total outstanding supply, which can differ from circulating market cap. A saved watchlist is local to the browser. Public wallet lookups label any fallback limited to a single associated account.
+- Proof checks finalized Solana transactions for successful SPL Token and Token-2022 burn instructions, including inner instructions. A burn alone cannot prove who funded the purchase.
+- Historical comparisons, CSVs and Activity are independent Ladder records captured on 26 December 2026 UTC. They are retained for research and are excluded from One Dollar launches and results.
+- Launch prepares a local JSON plan. No mint is configured, no wallet is connected and no issuance, signing, trading, fee routing or automated burn runs on this static site. The X action shares the site.
 
-## Scope of this capture
+Live requests go directly from the browser to public data services. Network errors and limits can make individual readings unavailable. No private keys are required.
 
-The homepage includes the official token, 20-rung view, next buy and burn thresholds, burn total, market list, supply share tool, comparable coin tool, trades, account checks and rules. Time ranges are 15m, 1h, 6h, 24h and All. The coins page sorts by market cap, age or burn count in tokens. Each listed project has a dedicated route, picture, summary, wallet, mint and launch links, trade history, account checks, fees and three chart ranges. There are 17 chart datasets in all. The directory included Rung, Plaidder, STAIRCASE and Market Maker at capture.
+## Run and verify
 
-The launch form runs the image crop, ticker formatting, input checks, first-buy estimate and ladder preview on the device. The final review links to the original provider. Nothing entered here is transferred there. Original wallet submission, launch state tracking, fee collection and the operator's private execution services are not running on GitHub Pages.
+Use Python 3.11+ and Node 20+. The generated site is checked in and has no runtime package installation.
 
-Prices, charts, projects, relative times, supply denominators and trade summaries are historical. The pages label the capture time. Ask Solana and wallet balance queries use a live public Solana RPC endpoint. The comparison lookup uses DEX Screener and may differ from the operator's original price source. Live queries need internet access. Static files can be served offline.
+```sh
+python -m http.server 8080 --bind 127.0.0.1 --directory site
+```
 
-## Independent records
+Open http://127.0.0.1:8080/. Edit the page templates in tools/build.py and the JavaScript, styles and assets in site/. Keep the source snapshots under archive/previous/ and the CSV files under site/transactions/ when regenerating.
 
-The original frontend shows 10 recent events and expands to at most 40. The CSV links on the homepage and the four detail pages supply additional on-chain evidence. All transaction IDs link to Solscan. The files cover the official token account's sampled history and the four projects' launches, fee collections, buys and burns. They are not a list of every unrelated transfer involving each SOL wallet. Read the event column before summing. Failed signatures are listed separately, without imputing purchases or burns. Token changes are expressed in millionths and wallet changes in lamports, including network costs. The historical provider's memo for each transaction is descriptive, not a guarantee of future behavior.
+```sh
+python tools/build.py
+python tools/verify.py
+node tools/model.test.mjs
+```
 
-The stated rule spends a fraction of remaining SOL at 10%, 20%, 30% and 40% drawdowns from a reference high. A higher rung burns held inventory. A previously crossed rung can be crossed again. The creator fee allocation is described as 80% for the new project and 20% for Ladder. The observed transfers are documented in the CSVs. They do not establish that future distribution is guaranteed or immutable. The published $1 billion target is aspirational.
+Browser tests require Google Chrome and Python Playwright. The full interaction test also requires access to the public Solana and DEX Screener endpoints.
 
-## Run locally
+```sh
+python -m pip install playwright
+python tools/responsive.py
+python tools/test.py
+python tools/test.py https://cianmanrun.github.io/Ladder/
+```
 
-With Python 3.10 or later, from the repository root:
+## Publication and archive
 
-    python tools/build.py
-    python tools/verify.py
-    python -m http.server 8080 --bind 127.0.0.1 --directory site
+The main branch includes the sources and the original public capture. GitHub Pages serves only the contents of site/ from the root of gh-pages. Publish that tree as a new commit on top of the current gh-pages tip. Do not publish the repository root.
 
-Open http://127.0.0.1:8080/ in a browser. The static files are checked in. The build reads only the archived ZIP and local preview source, preserving the separately captured transaction CSVs. For interactive tests, install Playwright and Google Chrome, then run:
-
-    python -m pip install playwright
-    python tools/test.py
-    python tools/test.py https://cianmanrun.github.io/Ladder/
-
-Publish only the site/ tree. Do not publish the archived original scripts as a wallet service.
+The prior read-only site, build scripts and original notes are preserved in archive/previous/. The capture, manifest and original attribution are in archive/. Original media and third-party sources remain the property of their respective owners.

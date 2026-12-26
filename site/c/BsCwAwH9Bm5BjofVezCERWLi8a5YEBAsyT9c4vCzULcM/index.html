@@ -1,62 +1,25 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.dexscreener.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Market Maker on Ladder</title>
-<meta name="description" content="Market Maker has its own market maker climbing to $1 billion. It buys every step down and burns every step up.">
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Market Maker historical record · One Dollar</title>
+<meta name="description" content="The One Dollar Experiment. Explore how token supply changes the valuation at $1, compare Solana tokens and check burns on-chain.">
 <meta name="theme-color" content="#ffffff">
-<meta property="og:title" content="Market Maker on Ladder"><meta property="og:description" content="Market Maker has its own market maker climbing to $1 billion. It buys every step down and burns every step up."><meta property="og:image" content="https://cianmanrun.github.io/Ladder/u/BsCwAwH9Bm.jpg"><meta property="og:url" content="https://cianmanrun.github.io/Ladder/c/BsCwAwH9Bm5BjofVezCERWLi8a5YEBAsyT9c4vCzULcM">
-<meta name="twitter:card" content="summary">
-<link rel="icon" href="../../pad/icon.svg" type="image/svg+xml">
-<link rel="preload" href="../../pad/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../pad/style.css"><link rel="stylesheet" href="../../pad/pad.css">
-
-<link rel="stylesheet" href="../../archive.css">
-</head>
-<body>
-<header class="wrap top">
-  <a class="logo" href="../../" aria-label="Ladder"><svg viewBox="140 56 120 288" aria-hidden="true"><path d="M146 62h22v210h-22zM232 128h22v210h-22zM167 115.500l66 33v24l-66-33zM167 169.500l66 33v24l-66-33zM167 223l66 33v24l-66-33z"/></svg>Ladder</a>
-  <nav><a class="in" href="../../launch/">Launch</a><a class="in" href="../../coins/">Coins</a><a id="xl" href="https://x.com/ladderonx" target="_blank" rel="noopener">X</a></nav>
-</header>
-<aside class="snapshot wrap">Unofficial archive · 2026-12-26 11:50 UTC · <a href="https://ladderx.lol/c/BsCwAwH9Bm5BjofVezCERWLi8a5YEBAsyT9c4vCzULcM" target="_blank" rel="noopener noreferrer">Source</a></aside>
-
+<link rel="icon" href="../../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../../fonts/geist.woff2">
+<link rel="stylesheet" href="../../style.css?v=od1"></head>
+<body data-root="../../"><header class="top wrap"><a class="logo" href="../../"><img src="../../img/mark.svg" alt="" width="32" height="32">One Dollar</a>
+<nav id="nav" aria-label="Main"><a href="../../launch/">Launch</a><a href="../../coins/">Coins</a><a href="../../history/" aria-current="page">Activity</a><a href="../../proof/">Proof</a><a href="../../rules/">Rules</a></nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><span class="ca" title="No official token has been issued">CA <b>TBA</b></span>
+<a class="primary" href="../../#find">Check a coin</a><button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">
-  <section class="hero">
-    <div class="left">
-      <div class="id"><img id="pic" alt="" width="72" height="72"><div><h1 id="name"></h1><p id="meta"></p></div></div>
-      <p class="sub" id="about" hidden></p>
-      <div class="cap"><div><strong id="cap">$0</strong><span id="where"></span></div><div class="tabs" id="tabs" role="group" aria-label="Chart range"><button type="button" data-r="15m">15m</button><button type="button" data-r="1h" aria-pressed="true">1h</button><button type="button" data-r="all">All</button></div></div>
-      <div id="chart" role="img" aria-label="Market cap chart"></div>
-      <p class="key"><span><i class="o"></i>bought</span><span><i class="b"></i>burned</span></p>
-      <div class="next"><div><h2>Next buy</h2><b id="nb"></b><p id="nbt"></p></div><div><h2>Next burn</h2><b id="nf"></b><p id="nft"></p></div></div>
-    </div>
-    <div class="right"><p id="rung" aria-live="polite"></p><div id="big"></div></div>
-  </section>
-  <section id="trades">
-    <h2>Every trade</h2>
-    <p class="sub" id="ts"></p>
-    <div class="tbl" id="tb"></div>
-    <button class="plain" id="more" type="button" hidden>Show more</button>
-    <p class="history"><a href="../../transactions/BsCwAwH9Bm5BjofVezCERWLi8a5YEBAsyT9c4vCzULcM.csv" download>Download on-chain history (CSV)</a></p>
-  </section>
-  <section id="check">
-    <h2>Check it yourself</h2>
-    <p class="sub">Your browser asks Solana directly, without going through this site, and puts the answers next to ours.</p>
-    <div class="chk"><div class="r h"><span></span><span>Archive</span><span>Solana now</span></div>
-      <div class="r"><span>SOL ready to buy</span><span id="p1">0</span><span id="s1">–</span></div>
-      <div class="r"><span>Coins waiting to burn</span><span id="p2">0</span><span id="s2">–</span></div>
-      <div class="r"><span>Coins left in existence</span><span id="p3">0</span><span id="s3">–</span></div></div>
-    <div class="act"><button id="go" type="button">Ask Solana</button><p id="say" aria-live="polite"></p></div>
-    <p class="links" id="wl"></p>
-  </section>
-</main>
-<footer class="wrap"><span>Launched on Ladder</span><span id="ft"></span></footer>
-<script id="d0" type="application/json">{"now":1798285836881,"x":"https://x.com/ladderonx","open":true,"coins":4,"max":500,"mint":"BsCwAwH9Bm5BjofVezCERWLi8a5YEBAsyT9c4vCzULcM","name":"Market Maker","symbol":"MM","pic":"/u/BsCwAwH9Bm.jpg","born":1798225297193,"cap":1676.960284234347,"on":-1,"best":0,"burned":0,"buys":1,"burns":0,"moved":1798227158284,"capAt":1798285836199,"about":"Colorful outside. Strong inside.","launcher":"Eicjpa1FXZLaLRqcTb1V2n7tGrrN9yy5aJtXyu1gsmaD","sig":"3nTt8xoUNcdhsT2UvaZTUz9U3d9Cz66hFwQAAgafAF1e1jGn3c2ZJzWDAyiewLuBpAxYLndTYhBegTDFSewJDRFJ","wallet":"HWy7PtUHgMLvqrtDGtq8iDWxU67cFxq33DbXdkb8NQ3K","account":"CdV538XaxZmskA4ojCxDEpQqiz2T2yPVXwWtzn8jm81n","high":2294.6597089641673,"reached":{"0":{"at":1798225297609,"usd":2293.9078545379016,"burned":0,"n":0}},"waiting":[{"down":10,"usd":2065.1937380677505,"done":true},{"down":20,"usd":1835.7277671713339,"done":true},{"down":30,"usd":1606.261796274917,"spend":0.008305842899999999},{"down":40,"usd":1376.7958253785002,"spend":0.007752120040000001}],"ready":0.027686143,"coming":0.0023918568,"held":172464.007987,"spent":0.006534884,"supply":1000000000,"fees":0.040276281,"toLadder":0.008055254,"moves":[{"at":1798225358447,"usd":1764.0726918143268,"down":23.1,"high":2294.6597089641673,"step":2,"part":0.19999999999999996,"k":"buy","n":172464.007987,"sol":0.006534884,"sig":"4iKxPgM2jscheYGBzXKTYhegUVGuVsGvwuhJvsV4Db6151D76fucbKv6Ud4pWB1gubgB4a7VFHPpms6swcwtLwu6"}]}</script>
-<script type="module" src="../../pad/coin.js"></script>
-<noscript>This page needs JavaScript to read live data.</noscript>
-
-</body>
-</html>
+<section class="lead"><a href="../../history/">Historical records</a><div class="identity" id="identity"><h1>Market Maker</h1></div>
+<p class="sub">Independent Ladder archive · 26 Dec 2026 UTC. These buys and burns used the original project’s rules.</p><div class="linkbar" id="coin-links"></div></section>
+<section><div class="heading"><h2>Historical market cap</h2><div class="tabs" id="ranges"></div></div>
+<div id="market-chart"></div><div class="key"><span>● Buy</span><span>■ Burn</span><output id="point"></output></div><div id="metrics"></div>
+</section><section><h2>Original strategy</h2><div id="strategy"></div><details><summary>Historical milestones</summary><div id="reached"></div></details></section>
+<section id="trades"><h2>Transaction history</h2><div class="filters"><select id="type" aria-label="Event type"></select><input id="search" placeholder="Filter by signature or slot" aria-label="Filter by signature or slot"></div><div id="ledger"></div>
+<a href="../../transactions/BsCwAwH9Bm5BjofVezCERWLi8a5YEBAsyT9c4vCzULcM.csv" download>Download CSV</a></section>
+<section id="check"><h2>Check the accounts</h2><p>Compare the archived values with current Solana balances. Totals can change after capture.</p><div id="compare"></div><button id="ask">Ask Solana</button><p id="compare-status" role="status"></p></section></main>
+<footer class="wrap"><span>The One Dollar Experiment</span><div><a href="../../rules/">Method</a><a href="../../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
+<script type="module" src="../../common.js?v=od1"></script>
+<script type="module" src="../../records.js?v=od1"></script>
+</body></html>

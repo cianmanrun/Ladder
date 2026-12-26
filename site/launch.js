@@ -1,0 +1,101 @@
+import { $, facts } from './common.js?v=od1'
+import { note } from './note.js'
+note($('note'))(0)
+const val = (id) => $(id).value.trim(),
+  message = (s) => ($('plan-msg').textContent = s)
+let image = '',
+  draft
+function amount() {
+  const v = val('first').replace(',', '.') || '0'
+  if (!/^(?:[0-9]+(?:\.[0-9]{0,9})?|\.[0-9]{1,9})$/.test(v) || Number(v) > 20) return null
+  return Math.round(Number(v) * 1e9)
+}
+$('plan').oninput = () => {
+  $('symbol').value = $('symbol')
+    .value.toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+  const n = amount()
+  $('buy').textContent = n === null ? '0–20 SOL' : n / 1e9 + ' SOL'
+  $('cost').textContent = n === null ? 'Check first buy' : (n + 10000000) / 1e9 + ' SOL'
+  message('')
+}
+$('pick').onclick = () => $('file').click()
+$('file').onchange = async () => {
+  const f = $('file').files[0]
+  if (!f) return
+  $('file').value = ''
+  image = ''
+  $('picture').hidden = true
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type) || f.size > 12e6)
+    return message('Choose a PNG, JPG, GIF or WebP image under 12 MB.')
+  $('pick').disabled = true
+  try {
+    const im = await createImageBitmap(f),
+      side = Math.min(im.width, im.height),
+      c = document.createElement('canvas')
+    c.width = c.height = 512
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, 512, 512)
+    ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 512, 512)
+    im.close()
+    image = c.toDataURL('image/jpeg', 0.92)
+    $('picture').src = image
+    $('picture').hidden = false
+    message('')
+  } catch {
+    message('Cannot read this image. Try another file.')
+  } finally {
+    $('pick').disabled = false
+  }
+}
+$('plan').onsubmit = (e) => {
+  e.preventDefault()
+  const fail = (id, s) => {
+    $(id).focus()
+    message(s)
+  }
+  if (!image) return fail('pick', 'Choose your token artwork.')
+  if (!val('name') || new TextEncoder().encode(val('name')).length > 24)
+    return fail('name', 'Use a name between 1 and 24 UTF-8 bytes.')
+  if (!val('symbol')) return fail('symbol', 'Enter a ticker with letters or numbers.')
+  const x = val('social')
+    .replace(/^(?:https:\/\/)?(?:www\.)?(?:x|twitter)\.com\//i, '')
+    .replace(/\/$/, '')
+  if (val('social') && !/^[A-Za-z0-9_]{1,15}$/.test(x))
+    return fail('social', 'Use a profile URL such as https://x.com/yourname.')
+  const n = amount()
+  if (n === null) return fail('first', 'First buy must be between 0 and 20 SOL with at most nine decimals.')
+  draft = {
+    format: 'one-dollar-plan/1',
+    status: 'draft',
+    name: val('name'),
+    symbol: val('symbol'),
+    description: val('description'),
+    social: x ? 'https://x.com/' + x : '',
+    image,
+    firstBuyLamports: n,
+    reserveLamports: 10000000,
+    supply: 1000000000,
+    plannedFees: { coinPercent: 80, protocolPercent: 20 },
+    plannedDrawdowns: [10, 20, 30, 40],
+    recoveryPercent: [50, 100],
+  }
+  $('review-data').innerHTML = facts([
+    ['Name', draft.name],
+    ['Ticker', draft.symbol],
+    ['First buy', n / 1e9 + ' SOL'],
+    ['Reserve', '0.01 SOL'],
+    ['Supply', '1 billion'],
+    ['Creator fees', '80 / 20'],
+  ])
+  $('review').showModal()
+}
+$('back').onclick = () => $('review').close()
+$('download').onclick = () => {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' }))
+  a.download = draft.symbol + '-plan.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+}
