@@ -1,8 +1,8 @@
 import { $, abbr, link, valid } from './common.js?v=bo7'
 let w, busy=false, rejectRequest
 const msg=x=>$('send-status').textContent=x
-const module=()=>import('./wallet.js?v=bo13')
-let storageKey='burnone.pending.v1'
+const module=()=>import('./wallet.js?v=bo17')
+let storageKey=$('reward-console')?'burnone.reward.pending.v1':'burnone.pending.v1'
 const pending=()=>JSON.parse(localStorage.getItem(storageKey)||'null')
 const txlink=sig=>link('https://solscan.io/tx/'+sig,'Check on Solscan')
 function result(record){
@@ -104,7 +104,7 @@ function update(){
   $('connect').disabled=busy
   $('connect').textContent=w?'Disconnect '+abbr(String(w.user)):'Connect wallet'
   $('execute').disabled=busy || (!w && !p)
-  $('execute').textContent=p?'Check pending transaction':$('plan')?'Publish & prepare launch':'Review distribution'
+  $('execute').textContent=p?'Check pending transaction':$('plan')?'Publish & prepare launch':$('reward-console')?'Review SOL reward':'Review distribution'
   if(p && valid(p.sig,64) && (!p.mint || valid(p.mint))) result(p)
 }
 function accept(kind) {
@@ -130,7 +130,7 @@ function settled(record){
   result(record)
   msg(record.kind+' finalized on Solana.')
   if(record.mint){
-    $('receipt').insertAdjacentHTML('beforeend',' · <a href="../coin/?mint='+record.mint+'&launch='+record.sig+'">View coin</a>')
+    $('receipt').insertAdjacentHTML('beforeend',' · <a href="../coin/?mint='+record.mint+'&launch='+record.sig+'">View coin</a> · <a href="../rewards/?launch='+record.sig+'">Check creator reward</a>')
     $('execute').hidden=true
     $('plan').querySelector('button[type=submit]').disabled=true
     $('back').textContent='Close'
