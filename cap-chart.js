@@ -1,4 +1,4 @@
-import { observation, limits, at, historyPoints, coverage, gapChange } from './capital.mjs?v=bo13'
+import { observation, limits, at, historyPoints, coverage, gapChange, matchedCloses } from './capital.mjs?v=bo18'
 import { $, rpc, request, supplyInfo } from './common.js?v=bo7'
 let mint = '',
   epoch = 0
@@ -15,6 +15,37 @@ export function emptyPlot(el,key) {
   offsets[key].forEach((v,i)=>ticks[i].textContent='−'+v)
 }
 const snapshots = new Map()
+const closes=new Map()
+let fixedMint=false, verifiedBurns=[], lastMinutes=0
+async function recentCloses(generation){
+  if(!fixedMint||!mint||time()-lastMinutes<90)return
+  lastMinutes=time()
+  try{
+    const params=new URLSearchParams({interval:'1_MINUTE',baseAsset:'USD',candles:360,to:ymd(time())})
+    const data=await request('https://datapi.jup.ag/v2/charts/'+mint+'?'+params)
+    if(generation!==epoch||!Array.isArray(data.candles))return
+    for(const bar of data.candles){
+      const t=+bar.time,p=+bar.close
+      if(Number.isSafeInteger(t)&&t%60===0&&t+60<=time()&&t>time()-86400&&Number.isFinite(p)&&p>0)closes.set(t+59,p)
+    }
+    for(const t of closes.keys())if(t<time()-8*86400)closes.delete(t)
+    render()
+  }catch{} // A failed quote source must not erase the confirmed history.
+}
+window.addEventListener('burnone:ledger',({detail})=>{
+  if(!mint||detail.mint!==mint)return
+  verifiedBurns=detail.rows.filter(r=>r.kind==='Burn')
+  render()
+})
+function historyCloses(observed,start){
+  const bars=new Map()
+  if(series)for(const {t,v} of series.prices){
+    const end=t+series.step-1
+    if(end>=start)bars.set(end,{t:end,p:v,source:series.source,step:series.step})
+  }
+  for(const [t,p] of closes)if(t>=start)bars.set(t,{t,p,source:'Jupiter',step:60})
+  return matchedCloses(observed,[...bars.values()].sort((a,b)=>a.t-b.t),verifiedBurns)
+}
 const root = 'https://raw.githubusercontent.com/cianmanrun/Ladder/market-data/observations.json'
 const usd = (n) => '$' + n.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 4 })
 const ymd = (t) => new Date(t * 1000).toISOString()
@@ -78,6 +109,15 @@ async function fetchRows(url, generation = epoch) {
       cachedPool = feed.market
       window.dispatchEvent(new Event('pool-snapshot'))
     }
+    if(feed.fixedMint===true){
+      fixedMint=true
+      void recentCloses(generation)
+      if(Array.isArray(feed.closes))for(const row of feed.closes.slice(-11520)){
+        if(!Array.isArray(row))continue
+        const [t,p]=row
+        if(Number.isSafeInteger(t)&&t%60===0&&t+60<=time()&&Number.isFinite(p)&&p>0)closes.set(t+59,p)
+      }
+    }
     for (const row of feed.rows.slice(-5000)) {
       const sample = observation(row)
       if (sample && sample.t <= time() + 60) snapshots.set(sample.slot, sample)
@@ -89,6 +129,7 @@ let series = null,
   history = null
 export function setPrices(key, prices, step, source) {
   series = { key, prices, step, source }
+  if(source==='Jupiter'&&step===60)for(const {t,v} of prices)if(t+60<=time())closes.set(t+59,v)
   render()
 }
 export function setWindow(key, seconds) {
@@ -100,6 +141,7 @@ export function setWindow(key, seconds) {
 export function addSample(sample) {
   if (!mint) return render()
   if (sample) snapshots.set(sample.slot, sample)
+  if(fixedMint)void recentCloses(epoch)
   if (time() - lastRemote > 300) {
     lastRemote = time()
     fetchRows(root + '?market=' + mint + '&v=' + Math.floor(time() / 300))
@@ -153,7 +195,8 @@ function details(i) {
       ' · Reference slot ' +
       o.anchor
     $('cap-slot').textContent = 'Source'
-    $('cap-slot').href = './burn-history.json'
+    $('cap-slot').href = o.reconstructed?'https://solscan.io/block/'+o.anchor:'./burn-history.json'
+    if(o.reconstructed)$('cap-slot').textContent='Supply slot '+o.anchor
   }
   const change = gapChange(rows[0], o)
   const gap =
@@ -172,7 +215,7 @@ function details(i) {
         : (change > 0 ? 'Narrowed by ' : 'Widened by ') + usd(Math.abs(change))
   $('next-level').textContent = [
     o.bound ? 'Lower bound · ' + gap : gap,
-    rows[0].bound ? '' : trend ? trend + (i ? ' since ' + durationLabel(rows[0].t, o.t) + ' UTC' : '') : '',
+    rows[0].bound || o.bound ? '' : trend ? trend + (i ? ' since ' + durationLabel(rows[0].t, o.t) + ' UTC' : '') : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -212,14 +255,14 @@ function render() {
   const start = time() - span
   const prior = rows[focus]
   const observed = [...snapshots.values()].sort((a, b) => a.t - b.t || a.slot - b.slot)
-  const past = series ? historyPoints(observed, series.prices, series.step, series.source, history) : []
+  const past = fixedMint ? historyCloses(observed,start) : series ? historyPoints(observed, series.prices, series.step, series.source, history) : []
   rows = [...observed, ...past].filter((r) => r.t >= start).sort((a, b) => a.t - b.t || a.slot - b.slot)
   const duration = rows.length > 1 ? rows.at(-1).t - rows[0].t : 0
   $('cap-window').textContent =
     rows.length > 1
       ? coverage(duration) + ' · ' + rows.length + ' samples'
       : rows.length === 1
-        ? '1 sample'
+        ? '1 sample · Waiting for next'
         : 'No samples'
   $('cap-window').title =
     'Actual data coverage within the ' + ($('cap-window').dataset.key || '24H') + ' window'
@@ -241,7 +284,7 @@ function render() {
   const bounds = limits(rows, log)
   const note = log ? 'Each tick is 10× the previous value.' : 'Equal USD intervals from zero.'
   $('axis-note').textContent =
-    note + (rows[0].bound ? ' Earlier values are lower bounds based on confirmed burns.' : '')
+    note + (rows.some(r=>r.bound) ? ' Historical supply uses verified lower bounds.' : '')
   const t0 = rows[0].t
   coords = rows.map((r) => (duration === 0 ? right : left + ((right - left) * (r.t - t0)) / duration))
   const y = (v) => bottom - at(v, bounds, log) * (bottom - top)
@@ -289,6 +332,8 @@ function render() {
   }
   const disconnected = (i) =>
     !i || rows[i].t - rows[i - 1].t > Math.max(1800, rows[i].step || 0, rows[i - 1].step || 0)
+  const sparse=rows.some((_,i)=>i>0&&disconnected(i))
+  if(sparse)$('axis-note').textContent+=' Dashed spans connect separated readings.'
   for (const key of ['target', 'actual']) {
     const color = key === 'target' ? '#ef5614' : '#0d0d0d'
     let d = '',
@@ -299,6 +344,7 @@ function render() {
       r[key + 'Y'] = v
       const cut = disconnected(i)
       d += (cut ? 'M' : 'L') + x.toFixed(4) + ' ' + v.toFixed(7)
+      if(i&&cut)svg+='<path d="M'+coords[i-1]+' '+rows[i-1][key+'Y']+' L'+x+' '+v+'" fill="none" stroke="'+color+'" stroke-width="1.6" stroke-dasharray="5 5"/>'
       const isolated = cut && (i === rows.length - 1 || disconnected(i + 1))
       if (isolated) dots += '<circle cx="' + x + '" cy="' + v + '" fill="' + color + '" r="2.5"/>'
     })
@@ -372,6 +418,11 @@ export function resetCap(address, archived) {
   mint = address
   const generation = ++epoch
   snapshots.clear()
+  fixedMint=false
+  lastMinutes=0
+  verifiedBurns=[]
+  closes.clear()
+  if(address)fetchRows('./cap-seed.json?v=bo18',generation)
   lastRemote = 0
   series = history = cachedPool = null
   focus = -1

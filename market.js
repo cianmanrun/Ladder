@@ -1,5 +1,5 @@
 import { onToken } from './official.js?v=bo13'
-import { emptyPlot, resetCap, setWindow, setPrices, readSample, curveSample, addSample, cachedPool } from './cap-chart.js?v=bo14'
+import { emptyPlot, resetCap, setWindow, setPrices, readSample, curveSample, addSample, cachedPool } from './cap-chart.js?v=bo18'
 import { $, request, valid } from './common.js?v=bo7'
 const panel = $('trading')
 let mint = '',
