@@ -1,4 +1,4 @@
-import { setWindow, readSample, addSample, cachedPool } from './cap-chart.js'
+import { setWindow, readSample, addSample, cachedPool } from './cap-chart.js?v=od6'
 import { $, request, valid, rpc } from './common.js?v=od4'
 const mint = $('trading').dataset.mint
 const windows = {
@@ -484,7 +484,7 @@ async function dex() {
     )
     .sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0]
   if (!result) throw Error('No pair')
-  return result
+  return { ...result, observedAt: now() }
 }
 async function loadSeries(key, market) {
   const [interval, count, step, unit, agg] = windows[key]
@@ -549,11 +549,11 @@ async function refresh(full = true) {
     $('day-volume').textContent = money(p?.volume?.h24)
     $('market-link').href = 'https://dexscreener.com/solana/' + (p?.pairAddress || mint)
     if (p?.baseToken?.symbol) {
-      $('ticker').textContent = $('road-symbol').textContent = '$' + p.baseToken.symbol
+      $('ticker').textContent = $('road-symbol').textContent = '$' + p.baseToken.symbol.trim()
     }
   })
   setWindow(key, windows[key][1] * windows[key][2])
-  const [data, sample] = await Promise.all([loadSeries(key, market), readSample().catch(() => null)])
+  const [data, sample] = await Promise.all([loadSeries(key, market), readSample(market).catch(() => null)])
   if (seq !== id) return
   addSample(sample)
   $('market-cap').textContent = money(sample?.actual)
@@ -586,7 +586,7 @@ async function refresh(full = true) {
     } else {
       $('trace').textContent = 'Price history unavailable. Retry or open Market.'
       $('series-status').textContent = sample
-        ? 'Jupiter · ' + clock(sample.trade) + ' UTC'
+        ? (sample.source === 'dex' ? 'DEX quote · ' : 'Jupiter · ') + clock(sample.trade) + ' UTC'
         : pair
           ? 'DEX Screener quote · ' + clock(now()) + ' UTC'
           : 'No current quote'
