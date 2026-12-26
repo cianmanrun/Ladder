@@ -50,6 +50,34 @@ def collect(rows):
     data = fetch(f'https://datapi.jup.ag/v2/charts/{MINT}?interval=1_SECOND&baseAsset=USD&candles={n}&to={stamp}')
     return [x for r in rows if (x:=priced(r, data['candles']))]
 
+def pool_swaps():
+    """Keep only time, side, executed price, USD amount and transaction signature."""
+    pairs = fetch('https://api.dexscreener.com/tokens/v1/solana/' + MINT)
+    eligible = [p for p in pairs if p.get('baseToken', {}).get('address') == MINT and p.get('chainId')=='solana']
+    pool = max(eligible, key=lambda p:(p.get('liquidity') or {}).get('usd', 0))['pairAddress']
+    if not pool.isalnum() or len(pool)>44:
+        raise ValueError('Unexpected pool address')
+    swaps={}
+    for cutoff in [50,1000]:
+        url=f'https://api.geckoterminal.com/api/v2/networks/solana/pools/{pool}/trades?trade_volume_in_usd_greater_than={cutoff}'
+        try:
+            data=json.loads(subprocess.check_output(['curl','-fsS','--max-time','10',url]))['data']
+        except (ValueError, KeyError, subprocess.CalledProcessError):
+            continue
+        for entry in data:
+            a=entry['attributes']
+            buy=a['to_token_address']==MINT
+            if not buy and a['from_token_address']!=MINT:
+                continue
+            price=float(a['price_to_in_usd' if buy else 'price_from_in_usd'])
+            amount=float(a['volume_in_usd'])
+            t=int(datetime.fromisoformat(a['block_timestamp'].replace('Z','+00:00')).timestamp())
+            if math.isfinite(price) and math.isfinite(amount) and amount>0 and price>0:
+                swaps[entry['id']]=[t,buy,price,amount,a['tx_hash']]
+    if not swaps:
+        raise ValueError('No trades available')
+    return {'pool':pool,'asOf':int(time.time()),'swaps':sorted(swaps.values(), reverse=True)}
+
 if __name__ == '__main__':
     path = Path(sys.argv[1])
     existing = json.loads(path.read_bytes()) if path.exists() else {}
@@ -60,6 +88,12 @@ if __name__ == '__main__':
     now = last[0][0]
     records = {row[1]:row for row in before+last if now-8*86400 <= row[0] <= now}
     output = dict(mint=MINT, rows=sorted(records.values()))
+    try:
+        output['market']=pool_swaps()
+        print('Saved',len(output['market']['swaps']),'public swaps')
+    except Exception as e:
+        print('Trade snapshot unavailable',type(e).__name__)
+        if before and 'market' in existing:
+            output['market']=existing['market']
     path.write_bytes((json.dumps(output,separators=(',',':'))+'\n').encode())
     print('Collected', len(records), 'observations. Latest finalized slot', last[0][1])
-
