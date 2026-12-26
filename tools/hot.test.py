@@ -45,9 +45,10 @@ with sync_playwright() as pw:
  p.evaluate('window.fakeWake.onmessage()')
  p.wait_for_selector('html[data-token-revision="2"]')
  check(mint)
+ print('Header, Pump and both chart bindings',round(time.monotonic()-start,3))
  p.wait_for_selector('#ledger #sync:has-text("No verified")')
  assert p.locator('#ledger .entry').count()==0
- print('switch',round(time.monotonic()-start,2))
+ print('Ledger',round(time.monotonic()-start,2))
  p.locator('.official-ca').click()
  assert p.evaluate('window.copied')==mint
  p.wait_for_selector('#trace svg')

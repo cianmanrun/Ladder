@@ -19,7 +19,7 @@ with sync_playwright() as pw:
  p.on('console',lambda m:errors.append(m.text[:180]) if 'Content Security Policy' in m.text else None)
  p.add_init_script("""window.phantom={solana:{connect:async()=>{throw Error("Wallet request rejected")},signTransaction:()=>{throw Error('unexpected signing')}}}""")
  p.goto(base+'launch/')
- print(p.evaluate("""async()=>{const m=await import('./../wallet.js?v=bo11');const make=await m.itemFactory();const item=await make(new TextEncoder().encode("test"),"text/plain");return [item.id.length,item.getRaw().length,[...m.wallets().keys()]]}"""))
+ print(p.evaluate("""async()=>{const m=await import('./../wallet.js?v=bo13');const make=await m.itemFactory();const item=await make(new TextEncoder().encode("test"),"text/plain");return [item.id.length,item.getRaw().length,[...m.wallets().keys()]]}"""))
  print(p.evaluate("""async()=>{const r=await fetch('https://turbo.ardrive.io/');return (await r.json()).freeUploadLimitBytes}"""))
  p.locator('#file').set_input_files({'name':'logo.png','mimeType':'image/png','buffer':p.locator('.logo').screenshot()})
  p.wait_for_selector('#picture')

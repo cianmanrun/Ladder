@@ -1,6 +1,6 @@
 import { $, valid, rpc, esc, root, link, table, abbr } from './common.js?v=bo7'
 import bs58 from './base58.js'
-import { session } from './session.js?v=bo11'
+import { session } from './session.js?v=bo13'
 const wallet=($('launches') || $('distribution')).dataset.protocol
 const fees='pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ'
 const pump='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'
@@ -86,27 +86,34 @@ function launchRow(r) {
   ]
 }
 async function readBalances(rows){
+  let complete=true
   const addrs=[...new Set(rows.map(r=>r.reserve))]
   for(let n=0;n<addrs.length;n+=75){
     const group=addrs.slice(n,n+75)
     let values
     try {
       values=(await rpc('getMultipleAccounts',[group,{commitment:'finalized',dataSlice:{offset:0,length:0},encoding:'base64'}])).value
-    }catch{}
+    }catch{complete=false}
     group.forEach((addr,i)=>{
       const value=values?.[i]
       const amount=value===null?0:value?.lamports
+      if(!Number.isSafeInteger(amount)){complete=false;return}
       for(const el of document.querySelectorAll('[data-funds="'+addr+'"]'))
-        el.textContent=Number.isSafeInteger(amount)?(amount/1e9).toLocaleString('en-US',{maximumFractionDigits:9})+' SOL':''
+        el.textContent=(amount/1e9).toLocaleString('en-US',{maximumFractionDigits:9})+' SOL'
     })
   }
+  return complete
 }
 if ($('launches')) {
   const rows=bundled.map(r=>({...r,sig:r.signature})).sort((a,b)=>b.slot-a.slot)
   const list=$('launch-records'),seen=new Set(rows.map(r=>r.sig)),pending=new Set()
+  const manual=$('launch-refresh'),checked=$('launch-checked')
+  if(manual) manual.parentElement.hidden=false
   let visible=''
+  function displayed(){return root==='./'?rows.slice(0,6):rows}
   function render() {
-    const shown=root==='./'?rows.slice(0,6):rows
+    const shown=displayed()
+    if(manual)$('launch-count').textContent=rows.length+' '+(rows.length===1?'project':'projects')
     const key=shown.map(x=>x.sig).join(',')
     if(shown.length && key!==visible) {
       visible=key
@@ -114,7 +121,7 @@ if ($('launches')) {
     }
     if(shown.length){
       shown.forEach(showPortrait)
-      void readBalances(shown)
+
     }
   }
   list.addEventListener('click',async e=>{
@@ -139,6 +146,10 @@ if ($('launches')) {
   async function refresh(){
     if (busy || document.hidden) return
     busy=true
+    clearTimeout(refresh.timer)
+    if(manual){manual.disabled=true;manual.textContent='Checking…'}
+    const balances=readBalances(displayed())
+    const previous=visible
     try {
       const load=options=>rpc('getSignaturesForAddress',[wallet,{commitment:'finalized',limit:50,...options}])
       let group=await load(head?{until:head}:{})
@@ -165,10 +176,26 @@ if ($('launches')) {
       rows.sort((a,b)=>b.slot-a.slot)
       if(rows.length) render()
       else list.textContent=before||pending.size?'Checking launch receipts…':'No coins have launched through BurnOne yet.'
-      $('registry-status').textContent=errors?'Some receipts are unavailable. Retrying…':before||pending.size?'Reading earlier transactions…':''
-    }catch{$('registry-status').textContent='Launch history unavailable. Retrying…'}
-    finally {busy=false;clearTimeout(refresh.timer);refresh.timer=setTimeout(refresh,pending.size||before?3500:15000)}
+      const current=previous===visible?await balances:await readBalances(displayed())
+      const notices=[]
+      if(errors) notices.push('Some receipts are unavailable. Retrying…')
+      else if(before||pending.size) notices.push('Reading earlier transactions…')
+      if(!current) notices.push('Reserve balances could not be refreshed. Last known values are shown where available.')
+      $('registry-status').textContent=notices.join(' ')
+      if(checked) checked.textContent='Checked '+new Date().toISOString().slice(11,19)+' UTC'
+    }catch{
+      await balances
+      if(checked)checked.textContent='Sync paused'
+      $('registry-status').textContent='Launch history unavailable. Retrying…'
+    }finally {
+      busy=false
+      if(manual){manual.disabled=false;manual.textContent='Refresh'}
+      refresh.timer=setTimeout(refresh,pending.size||before?3500:15000)
+    }
   }
+  if(manual) manual.onclick=refresh
+  window.addEventListener('online',refresh)
+  window.addEventListener('pageshow',e=>{if(e.persisted)refresh()})
   document.addEventListener('visibilitychange',refresh)
   refresh()
 } else {

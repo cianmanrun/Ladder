@@ -1,4 +1,4 @@
-import { session } from './session.js?v=bo11'
+import { session } from './session.js?v=bo13'
 import { $, facts, valid } from './common.js?v=bo7'
 const val = (id) => $(id).value.trim(),
   message = (s) => ($('plan-msg').textContent = s)

@@ -14,6 +14,12 @@ base=sys.argv[1] if len(sys.argv)>1 else f'http://127.0.0.1:{server.server_port}
 out=Path(tempfile.gettempdir())
 with sync_playwright() as pw:
     b=pw.chromium.launch(channel='chrome',headless=True)
+    fallback=b.new_page(java_script_enabled=False)
+    fallback.goto(base+'coins/',wait_until='load')
+    assert fallback.locator('#launch-records .launch-art img').count()>=3
+    assert fallback.locator('#launch-records .launch-ca a').count()>=3
+    assert fallback.locator('#launch-records .launch-name').first.get_attribute('href').find('&launch=')>0
+    fallback.close()
     p=b.new_page(permissions=['clipboard-write','clipboard-read'])
     p.set_default_timeout(12000)
     errors=[]
@@ -27,6 +33,14 @@ with sync_playwright() as pw:
         p.wait_for_selector('.launch-art img')
         p.wait_for_selector('[data-funds]:not(:empty)')
         assert p.locator('.launch-art img').count()>=3
+        if url:
+            p.wait_for_selector('#launch-checked:has-text("Checked")')
+            old=p.inner_text('#launch-checked')
+            p.wait_for_timeout(1050)
+            with p.expect_request(lambda req: req.method=='POST' and 'getSignaturesForAddress' in (req.post_data or '')):
+                p.click('#launch-refresh')
+            p.wait_for_selector('#launch-refresh:enabled')
+            assert old!=p.inner_text('#launch-checked') and 'Checked' in p.inner_text('#launch-checked')
         btn=p.locator('.copy-mint').first
         btn.click()
         assert p.evaluate('navigator.clipboard.readText()')==btn.get_attribute('data-mint')

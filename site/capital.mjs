@@ -5,7 +5,7 @@ export function observation(row) {
     ![t, slot, trade, decimals].every(Number.isSafeInteger) ||
     slot <= 0 ||
     t <= 0 ||
-    !['jupiter', 'dex', 'gecko'].includes(source) ||
+    !['jupiter', 'dex', 'gecko', 'curve'].includes(source) ||
     (source === 'dex' ? Math.abs(t - trade) > 90 : trade >= t || t - trade > 180) ||
     decimals < 0 ||
     decimals > 18 ||

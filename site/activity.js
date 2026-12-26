@@ -1,12 +1,12 @@
 import { $, rpc, valid, esc, root, link, abbr } from './common.js?v=bo7'
-import { onToken } from './official.js?v=bo7'
+import { onToken } from './official.js?v=bo13'
 import { trackedReceipts, formatUnits } from './ledger.mjs?v=bo10'
 
 const wallet = $('ledger').dataset.wallet, size = Number($('ledger').dataset.size)
 const wallets=[...new Set([wallet,...$('ledger').dataset.extra.split(',').filter(x=>valid(x))])]
 const startSlot=Number($('ledger').dataset.startSlot || 0)
 const commitment = 'finalized'
-let run, page = 0, filter = 'All', socket, reconnect, timer, busy = false, again = false
+let generation=0, run, page = 0, filter = 'All', socket, reconnect, timer, busy = false, again = false
 let lastSlot = -1, lastBalance = ''
 
 function entry(r) {
@@ -106,6 +106,29 @@ async function scanAddress(s,stream) {
     stream.older=items.length===batch && items.at(-1).slot>=startSlot ? items.at(-1).signature : null
   }
 }
+// Push notifications and cursor recovery can race. Claim each signature only once.
+async function readReceipt(s,sig){
+  if(s!==run || !s.pending.has(sig) || s.inflight.has(sig))return
+  s.inflight.add(sig)
+  try{
+    const tx=await rpc('getTransaction',[sig,{commitment,encoding:'jsonParsed',maxSupportedTransactionVersion:0}])
+    if(s!==run)return
+    if(tx?.transaction?.signatures[0]!==sig || !tx.meta || !Number.isSafeInteger(tx.slot))throw Error('Missing receipt')
+    const events=tx.slot>=startSlot?trackedReceipts(tx,sig,wallets,s.mint):[]
+    s.pending.delete(sig)
+    s.fresh.delete(sig)
+    if(events.length){
+      s.rows.push(...events)
+      s.rows.sort((a,b)=>b.slot-a.slot || a.sig.localeCompare(b.sig))
+      window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint:s.mint,rows:s.rows}}))
+      render(s)
+    }
+  }catch{
+    s.pending.delete(sig)
+    s.pending.add(sig)
+    s.failed=true
+  }finally{s.inflight.delete(sig)}
+}
 async function scan(s) {
   try {
     const scans=await Promise.allSettled(s.streams.map(stream=>scanAddress(s,stream)))
@@ -115,30 +138,10 @@ async function scan(s) {
     s.time=new Date().toISOString().slice(11,19)
     const queue=[...new Set([...s.fresh,...s.pending])].slice(0,6)
     for(const sig of queue)s.fresh.delete(sig)
-    let changed = false
     async function worker() {
-      while (queue.length && s === run) {
-        const sig = queue.shift()
-        try {
-          const tx = await rpc('getTransaction',[sig,{commitment,encoding:'jsonParsed',maxSupportedTransactionVersion:0}])
-          if (s !== run) return
-          if (tx?.transaction?.signatures[0] !== sig || !tx.meta) throw Error('Missing receipt')
-          const events = trackedReceipts(tx,sig,wallets,s.mint)
-          s.pending.delete(sig)
-          if (events.length) { changed = true; s.rows.push(...events) }
-        } catch {
-          s.pending.delete(sig)
-          s.pending.add(sig)
-          s.failed = true
-        }
-      }
+      while (queue.length && s===run) await readReceipt(s,queue.shift())
     }
     await Promise.all([worker(),worker()])
-    if (s !== run) return
-    if (changed) {
-      s.rows.sort((a,b) => b.slot-a.slot || a.sig.localeCompare(b.sig))
-      window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint:s.mint,rows:s.rows}}))
-    }
   } catch { s.failed = true }
   render(s)
 }
@@ -148,10 +151,12 @@ async function refresh() {
   if (document.hidden) return
   if (busy) { again = true; return }
   busy = true
+  const ticket=generation
   try { await Promise.all([balance(),run && scan(run)]) }
   finally {
+    if(ticket!==generation)return
     busy = false
-    const delay = again ? 150 : run && !run.failed && (run.pending.size || run.streams.some(x=>x.older)) ? 1200 : 6000
+    const delay = again ? 150 : run && !run.failed && (run.pending.size || run.streams.some(x=>x.older)) ? 1200 : run ? 3500 : 12000
     again = false
     if (!document.hidden) timer = setTimeout(refresh,delay)
   }
@@ -165,10 +170,23 @@ function subscribe() {
     })))
     socket.onmessage = e => {
       const msg = JSON.parse(e.data)
-      if (msg.method === 'logsNotification') refresh()
+      if (msg.method === 'logsNotification') {
+        const item=msg.params?.result?.value
+        if(run && item?.err===null && valid(item.signature,64) && !run.seen.has(item.signature)){
+          run.seen.add(item.signature)
+          run.pending.add(item.signature)
+          run.fresh.add(item.signature)
+          if(run.inflight.size<4)void readReceipt(run,item.signature)
+        }
+        refresh()
+      }
       if (msg.error) socket.close()
     }
-    socket.onclose = () => { socket = null; reconnect = setTimeout(subscribe,30000) }
+    socket.onclose = () => {
+      socket=null
+      clearTimeout(reconnect)
+      if(!document.hidden)reconnect=setTimeout(subscribe,3000)
+    }
   } catch { /* Public HTTPS polling stays active without WebSockets. */ }
 }
 function resume() {
@@ -182,15 +200,17 @@ document.addEventListener('visibilitychange',resume)
 window.addEventListener('online',resume)
 window.addEventListener('pageshow',e=>{ if (e.persisted) resume() })
 onToken(mint => {
+  generation++
+  busy=again=false
   page = 0
   filter = 'All'
-  run = mint ? {mint,rows:[],streams:wallets.map(address=>({address})),seen:new Set(),pending:new Set(),fresh:new Set()} : null
+  run = mint ? {mint,rows:[],streams:wallets.map(address=>({address})),seen:new Set(),pending:new Set(),fresh:new Set(),inflight:new Set()} : null
   for (const id of ['totals','pager','filters']) if ($(id)) $(id).hidden = true
   $('entries').replaceChildren()
   $('totals').replaceChildren()
   $('sync').textContent = mint ? 'Reading finalized transactions…' :
     'Waiting for the official $BURNONE mint. Only finalized reserve buybacks and burns will appear here.'
   window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint,rows:[]}}))
-  if (mint) refresh()
+  refresh()
 })
 resume()

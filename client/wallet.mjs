@@ -1,10 +1,11 @@
+import { NATIVE_MINT } from '@solana/spl-token'
 import { getWallets } from '@wallet-standard/app'
 import { PublicKey, VersionedTransaction } from '@solana/web3.js'
 import nacl from 'tweetnacl'
 import bs58 from 'bs58'
 import { protocol, connect, launchInstructions, setupTable, pack } from './chain.mjs'
 import { Keypair } from '@solana/web3.js'
-import { PUMP_SDK, PUMP_FEE_PROGRAM_ID, feeSharingConfigPda, OnlinePumpSdk } from '@pump-fun/pump-sdk'
+import { bondingCurvePda, PUMP_SDK, PUMP_FEE_PROGRAM_ID, feeSharingConfigPda, OnlinePumpSdk } from '@pump-fun/pump-sdk'
 
 export function wallets() {
   const list=new Map()
@@ -190,4 +191,13 @@ async function publish(draft){
   const meta={name:draft.name,symbol:draft.symbol,description:draft.description,image,showName:true}
   if(draft.social) meta.twitter=draft.social
   return upload(Buffer.from(JSON.stringify(meta)),'application/json')
+}
+
+export const curveAddress=mint=>String(bondingCurvePda(new PublicKey(mint)))
+export function curveRatio(account){
+  if(account?.owner!=='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'||account.data?.[1]!=='base64')return null
+  const curve=PUMP_SDK.decodeBondingCurve({data:Buffer.from(account.data[0],'base64')})
+  if(curve.complete||![PublicKey.default,NATIVE_MINT].some(key=>key.equals(curve.quoteMint)))return null
+  const ratio=Number(curve.virtualQuoteReserves.toString())/Number(curve.virtualTokenReserves.toString())/1000
+  return Number.isFinite(ratio)&&ratio>0?ratio:null
 }

@@ -27,7 +27,7 @@ for page in pages:
     pump='https://pump.fun/'
     assert 'Check a coin' not in s and f'class="pump-buy" href="{pump}"' in s and 'Buy $BURNONE</a>' in s
     assert 'disabled>CA TBA</button>' in s
-    assert 'https://x.com/burnonecoin' in s and 'official.js?v=bo7' in s
+    assert 'https://x.com/burnonecoin' in s and 'official.js?v=bo13' in s
     assert s.count('<h1')==1
     assert not any(0x4e00<=ord(c)<=0x9fff for c in s)
 

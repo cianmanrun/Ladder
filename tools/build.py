@@ -1,5 +1,6 @@
 """Build the static BurnOne site."""
 from pathlib import Path
+from datetime import datetime, timezone
 import html, json, re
 root=Path(__file__).resolve().parents[1]
 site=root/'site'
@@ -25,7 +26,7 @@ def page(path,title,body,active='',module=''):
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo11"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo12"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
@@ -34,10 +35,10 @@ def page(path,title,body,active='',module=''):
 {picker if 'id="connect"' in body else ''}
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="{p}common.js?v=bo7"></script>
-<script type="module" src="{p}official.js?v=bo7"></script>
-{f'<script type="module" src="{p}{module}.js?v=bo11"></script>' if module else ''}
-{f'<script type="module" src="{p}activity.js?v=bo10"></script>' if 'id="ledger"' in body else ''}
-{f'<script type="module" src="{p}registry.js?v=bo11"></script>' if 'data-protocol=' in body else ''}
+<script type="module" src="{p}official.js?v=bo13"></script>
+{f'<script type="module" src="{p}{module}.js?v=bo13"></script>' if module else ''}
+{f'<script type="module" src="{p}activity.js?v=bo13"></script>' if 'id="ledger"' in body else ''}
+{f'<script type="module" src="{p}registry.js?v=bo13"></script>' if 'data-protocol=' in body else ''}
 </body></html>""")
 
 def form(name,placeholder,button):
@@ -59,16 +60,22 @@ def launch_list(home=False):
         seen.add(addr)
         name=html.escape(item['name'])
         symbol=html.escape(item['symbol'])
-        rows.append(f'<tr><td data-label="Project"><a href="@/coin/?mint={addr}">{name}</a></td><td data-label="Symbol">${symbol}</td><td data-label="Mint"><a href="https://solscan.io/token/{addr}">{addr[:5]}…{addr[-5:]}</a></td><td data-label="Launch slot"><a href="https://solscan.io/tx/{sig}">{slot:,}</a></td></tr>')
+        reserve=item['reserve']
+        stamp=datetime.fromtimestamp(item['time'],timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+        rows.append(f"""<tr>
+<td data-label="Project"><a class="launch-name" href="@/coin/?mint={addr}&amp;launch={sig}"><span class="launch-art" data-art="{addr}"><img width="46" height="46" src="@/img/launches/{addr}.jpg" alt=""></span><span><bdi>{name}</bdi><small>${symbol}</small></span></a></td>
+<td data-label="Contract address"><div class="launch-ca"><a href="https://solscan.io/token/{addr}" target="_blank" rel="noopener noreferrer">{addr[:22]}<wbr>{addr[22:]}</a></div></td>
+<td data-label="Reserve"><span class="reserve-info"><span data-funds="{reserve}"></span><a href="https://solscan.io/account/{reserve}" target="_blank" rel="noopener noreferrer">{reserve[:5]}…{reserve[-5:]}</a></span></td>
+<td data-label="Launched (UTC)"><span class="launch-date">{stamp}<small><a href="https://solscan.io/tx/{sig}" target="_blank" rel="noopener noreferrer">Slot {slot:,}</a></small></span></td>
+<td data-label="Trade"><a href="https://pump.fun/coin/{addr}" target="_blank" rel="noopener noreferrer">Pump.fun</a></td></tr>""")
     heading='Launched on BurnOne' if home else 'Project launches'
-    action='<a href="@/coins/">View all coins</a>' if home and rows else '<a href="@/launch/">Launch a coin</a>'
-    body='<p>No coins have launched through BurnOne yet.</p>'
+    action='<a href="@/coins/">View all coins</a>' if home else '<a href="@/launch/">Launch a coin</a>'
+    body='<p>Checking finalized launches…</p>'
     if rows:
-        body='<table><thead><tr><th>Project</th><th>Symbol</th><th>Mint</th><th>Launch slot</th></tr></thead><tbody>'+''.join(rows[:6] if home else rows)+'</tbody></table>'
-    body='<p>Checking finalized launches…</p>' if not rows else body
-    if home: action='<a href="@/coins/">View all coins</a>'
+        body='<table><thead><tr><th>Project</th><th>Contract address</th><th>Reserve</th><th>Launched (UTC)</th><th>Trade</th></tr></thead><tbody>'+''.join(rows[:6] if home else rows)+'</tbody></table>'
+    sync='' if home else '<div class="launch-sync" hidden><span id="launch-count"></span><span id="launch-checked">Checking Solana…</span><button class="text" type="button" id="launch-refresh">Refresh</button></div>'
     records=html.escape(json.dumps(launches,separators=(',',':')))
-    return f'<section id="launches" data-records="{records}" data-protocol="{asset["reserveWallet"]}"><div class="heading"><h2>{heading}</h2>{action}</div><div id="launch-records">{body}</div><p id="registry-status" role="status"></p></section>'
+    return f'<section id="launches" data-records="{records}" data-protocol="{asset["reserveWallet"]}"><div class="heading"><h2>{heading}</h2>{action}</div>{sync}<div id="launch-records">{body}</div><p id="registry-status" role="status"></p></section>'
 picker="""<dialog id="wallet-picker" aria-labelledby="wallet-heading"><h2 id="wallet-heading">Connect wallet</h2><p id="picker-status" role="status"></p><div id="wallet-options"></div><button id="dismiss-picker" class="text">Cancel</button></dialog>"""
 approval="""<p id="send-status" role="status"></p><div id="receipt" class="linkbar"></div><button id="release" hidden class="text">Clear expired local receipt</button>
 <div class="linkbar"><button id="connect">Connect wallet</button><button id="execute" disabled>Publish &amp; prepare launch</button>
@@ -153,7 +160,7 @@ page("rules/","Rules","""<section class="lead"><h1>What changes at $1?</h1><p>A 
 <li><b>What is live?</b><span>Market charts start with the official mint. Public token lookups, the supply calculator and transaction checks are available. The launch form requests wallet approval on Solana mainnet. A launch locks fee recipients. Each reserve owner runs the strategy independently. The public feed reports finalized actions only.</span></li>
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
 </ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>Each observation matches a finalized supply reading with a USD price. The black line is price multiplied by that supply. The orange line uses the same supply at $1 per token. Their ratio is the token price in dollars.<p>Gaps reflect missing observations. The chart starts when the official mint is published and enough price and supply readings are available.</p></div></section>
-<section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. Project transactions appear in Activity.</p></div></section>""",'Rules','rules')
+<section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. Before bars are indexed, the area view can show observed quotes, including a labeled estimate from Pump virtual reserves and Jupiter SOL/USD. These estimates are not executed trades. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. Project transactions appear in Activity.</p></div></section>""",'Rules','rules')
 page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a coin</h1>
 <p class="intro">Create one billion tokens on Pump.fun. Launch on Solana with a fixed 80 / 20 creator fee split.</p>
 <form id="plan" novalidate>

@@ -6,7 +6,7 @@ let revision = 0,
   mint,
   timer,
   active = false,
-  failures = 0
+  lastPrimary = 0
 const listeners = new Set()
 export function onToken(fn) {
   listeners.add(fn)
@@ -57,7 +57,9 @@ function update(data) {
   buy.href = mint ? 'https://pump.fun/coin/' + mint : 'https://pump.fun/'
   buy.title = mint ? 'Buy $BURNONE on pump.fun' : 'Open pump.fun homepage'
   label()
-  for (const fn of listeners) fn(mint)
+  for (const fn of listeners) {
+    try { fn(mint) } catch(e) { console.error('Token view failed',e) }
+  }
 }
 const origin = 'https://api.github.com/repos/cianmanrun/Ladder/contents/token.json?ref=token-config'
 const wake = 'https://ntfy.sh/b1-85fc31696b83f50d26b7e110322dbd2d/sse'
@@ -78,47 +80,40 @@ async function read(url, primary) {
   if (!res.ok) throw Error('Address feed unavailable')
   return res.json()
 }
-async function poll() {
+// A notification is only a hint. Both sources must still pass revision and mint checks.
+async function poll(priority=false) {
   if (document.hidden) return
   clearTimeout(interval)
   const id = ++attempt
-
-  try {
-    let data
-    try {
-      data = await read(origin + '&v=' + Date.now(), true)
-    } catch {
-      data = await read(endpoint, false)
-    }
-    if (id !== attempt) return
+  const now = Date.now()
+  const direct = priority || now-lastPrimary>150000
+  if(direct)lastPrimary=now
+  const bucket = Math.floor(now/(mint?15000:2000))
+  const feeds = [read(endpoint+'?bucket='+bucket,false)]
+  if(direct) feeds.push(read(origin+'&v='+now,true))
+  let accepted=false
+  await Promise.allSettled(feeds.map(async task=>{
+    const data=await task
+    if(id!==attempt)return
     update(data)
-    failed = 0
-    lastCheck = Date.now()
-  } catch {
-    if (id !== attempt) return
-    failed++
-    const status = document.getElementById('series-status')
-    if (status && mint === undefined) status.textContent = 'Checking the official address. Retrying…'
-  } finally {
-    if (id === attempt && !document.hidden)
-      interval = setTimeout(poll, failed ? Math.min(30000, 1000 * 2 ** Math.min(5, failed)) : 150000)
-  }
+    accepted=true
+    lastCheck=Date.now()
+  }))
+  if(id!==attempt||document.hidden)return
+  failed=accepted?0:failed+1
+  const status=document.getElementById('series-status')
+  if(status && mint===undefined)status.textContent='Checking the official address. Retrying…'
+  const cadence=failed?Math.min(20000,2000*failed):mint?15000:2000
+  interval=setTimeout(()=>poll(),Math.max(500,cadence-(Date.now()-now)))
 }
 function ping() {
-  const now = Date.now()
-  if (document.hidden) return
-  if (now - lastPing < 6000) {
-    clearTimeout(pending)
-    pending = setTimeout(ping, 6010 - (now - lastPing))
-    return
-  }
-  lastPing = now
-  const before = revision
-  poll()
+  const now=Date.now()
+  if(document.hidden||now-lastPing<1800)return
+  lastPing=now
+  const before=revision
+  poll(true)
   clearTimeout(pending)
-  pending = setTimeout(() => {
-    if (before === revision) poll()
-  }, 2300)
+  pending=setTimeout(()=>{if(before===revision)poll(true)},1900)
 }
 function resume() {
   clearTimeout(interval)
@@ -133,10 +128,10 @@ function resume() {
     notifications = new EventSource(wake)
     notifications.onmessage = ping
     notifications.onopen = () => {
-      if (lastCheck && Date.now() - lastCheck > 15000) poll()
+      if (lastCheck && Date.now() - lastCheck > 15000) poll(true)
     }
   }
-  poll()
+  poll(true)
 }
 document.addEventListener('visibilitychange', resume)
 window.addEventListener('online', resume)
