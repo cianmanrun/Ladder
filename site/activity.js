@@ -1,11 +1,50 @@
 import { $, rpc, valid, esc, root, link, abbr } from './common.js?v=bo7'
 import { onToken } from './official.js?v=bo13'
-import { trackedReceipts, formatUnits } from './ledger.mjs?v=bo10'
+import { trackedReceipts, formatUnits } from './ledger.mjs?v=bo16'
 
 const wallet = $('ledger').dataset.wallet, size = Number($('ledger').dataset.size)
 const wallets=[...new Set([wallet,...$('ledger').dataset.extra.split(',').filter(x=>valid(x))])]
 const startSlot=Number($('ledger').dataset.startSlot || 0)
 const commitment = 'finalized'
+let walletIndex=-1
+function notify(s){
+  s.rows.sort((a,b)=>b.slot-a.slot || a.sig.localeCompare(b.sig))
+  window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint:s.mint,rows:s.rows}}))
+}
+async function preload(s){
+  const load=async url=>{
+    const r=await fetch(url,{signal:AbortSignal.timeout(4000),cache:'no-store'})
+    if(!r.ok)return
+    const data=await r.json()
+    if(s!==run || data.mint!==s.mint || JSON.stringify(data.wallets)!==JSON.stringify(wallets) ||
+        !Number.isSafeInteger(data.through)||data.through<=s.floor||data.accounts?.length!==wallets.length||
+        !data.accounts.every(a=>valid(a)))return
+    const rows=data.rows.map(r=>{
+      if(!valid(r.sig,64)||!wallets.includes(r.wallet)||!['Burn','Buyback'].includes(r.kind)||
+         !Number.isSafeInteger(r.slot)||r.slot>data.through||r.decimals!==6||!/^\d+$/.test(r.paid)||!/^\d+$/.test(r.units))throw Error('Bad index')
+      return {...r,units:BigInt(r.units),paid:BigInt(r.paid)}
+    })
+    for(const r of rows)if(!s.rows.some(x=>x.sig===r.sig&&x.kind===r.kind&&x.wallet===r.wallet)){
+      s.rows.push(r);s.seen.add(r.sig);s.fresh.delete(r.sig);s.pending.delete(r.sig)
+    }
+    s.floor=data.through
+    s.ready=true
+    s.time=new Date().toISOString().slice(11,19)
+    s.streams=data.accounts.map(address=>({address}))
+    notify(s);render(s)
+  }
+  const cached=load(root+'ledger-seed.json')
+  const remote=load('https://raw.githubusercontent.com/cianmanrun/Ladder/ledger-data/ledger.json?v='+Math.floor(Date.now()/60000))
+  await Promise.allSettled([cached,remote])
+}
+$('wallet-filter')?.addEventListener('change',e=>{walletIndex=Number(e.target.value);page=0;render(run)})
+$('ledger-csv')?.addEventListener('click',()=>{
+  if(!run)return
+  const data=['slot,signature,wallet,mint,action,token_base_units,paid_lamports',...run.rows.map(r=>
+    [r.slot,r.sig,r.wallet,run.mint,r.kind,r.units,r.paid].join(','))]
+  const url=URL.createObjectURL(new Blob([data.join('\n')],{type:'text/csv'}))
+  const a=document.createElement('a');a.href=url;a.download='BurnOne-activity.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+})
 let generation=0, run, page = 0, filter = 'All', socket, reconnect, timer, busy = false, again = false
 let lastSlot = -1, lastBalance = ''
 
@@ -21,7 +60,9 @@ function entry(r) {
 
 function render(s) {
   if (!s || s !== run) return
-  const rows = s.rows.filter(r => filter === 'All' || r.kind === filter)
+  const scope=s.rows.filter(r=>walletIndex<0||r.wallet===wallets[walletIndex])
+  if($('ledger-csv'))$('ledger-csv').disabled=!s.rows.length
+  const rows = scope.filter(r => filter === 'All' || r.kind === filter)
   const pages = Math.max(1,Math.ceil(rows.length/size))
   page = Math.max(0,Math.min(page,pages-1))
   const pager = $('pager')
@@ -38,7 +79,7 @@ function render(s) {
   totals.hidden = !s.ready || Boolean(partial && !s.rows.length)
   if (!totals.hidden) {
     const decimals = s.rows[0]?.decimals ?? 0
-    const sum = kind => s.rows.reduce((n,r) => n+(kind === 'SOL' ? r.paid : r.kind === kind ? r.units : 0n),0n)
+    const sum = kind => scope.reduce((n,r) => n+(kind === 'SOL' ? r.paid : r.kind === kind ? r.units : 0n),0n)
     totals.innerHTML = [['SOL spent',formatUnits(sum('SOL'),9)],
       ['$BURNONE bought',formatUnits(sum('Buyback'),decimals)],
       ['$BURNONE burned',formatUnits(sum('Burn'),decimals)]].map(([label,value])=>'<div><small>'+label+'</small><b>'+value+'</b></div>').join('')
@@ -46,7 +87,7 @@ function render(s) {
   const list = $('entries')
   const content = rows.slice(page*size,(page+1)*size).map(entry).join('')
   if (content !== s.html) { list.innerHTML = content; s.html = content }
-  $('sync').textContent = s.failed ? 'Connection interrupted. Retrying… Figures may be incomplete.' :
+  $('sync').textContent = s.floor && s.streams.some(x=>!x.ready) ? 'Indexed through slot '+s.floor.toLocaleString('en-US')+' · Checking newer receipts…' : s.failed ? 'Connection interrupted. Retrying… Figures may be incomplete.' :
     !s.ready ? 'Reading finalized transactions…' :
     partial ? 'Verifying history · partial totals' :
     (rows.length ? 'Finalized on Solana' : filter === 'All' ? 'No verified buybacks or burns yet' : 'No matching entries') +
@@ -78,7 +119,7 @@ async function scanAddress(s,stream) {
   const read=opts=>rpc('getSignaturesForAddress',[stream.address,{commitment,limit:batch,...opts}])
   function collect(items,live) {
     for(const {signature,slot,err} of items){
-      if(slot<startSlot || err!==null || !valid(signature,64) || s.seen.has(signature))continue
+      if(slot<=s.floor || slot<startSlot || err!==null || !valid(signature,64) || s.seen.has(signature))continue
       s.seen.add(signature)
       s.pending.add(signature)
       if(live)s.fresh.add(signature)
@@ -89,21 +130,21 @@ async function scanAddress(s,stream) {
   const head=items[0]?.signature
   collect(items,true)
   if(stream.head){
-    while(items.length===batch && items.at(-1).slot>=startSlot){
+    while(items.length===batch && items.at(-1).slot>s.floor){
       const cursor=items.at(-1).signature
       items=await read({before:cursor,until:stream.head})
       if(s!==run)return
       if(items.at(-1)?.signature===cursor)throw Error('Non-advancing RPC cursor')
       collect(items,true)
     }
-  }else if(items.length===batch && items.at(-1).slot>=startSlot)stream.older=items.at(-1).signature
+  }else if(items.length===batch && items.at(-1).slot>s.floor)stream.older=items.at(-1).signature
   if(head)stream.head=head
   stream.ready=true
   if(stream.older && s.pending.size<8){
     items=await read({before:stream.older})
     if(s!==run)return
     collect(items,false)
-    stream.older=items.length===batch && items.at(-1).slot>=startSlot ? items.at(-1).signature : null
+    stream.older=items.length===batch && items.at(-1).slot>s.floor ? items.at(-1).signature : null
   }
 }
 // Push notifications and cursor recovery can race. Claim each signature only once.
@@ -111,16 +152,15 @@ async function readReceipt(s,sig){
   if(s!==run || !s.pending.has(sig) || s.inflight.has(sig))return
   s.inflight.add(sig)
   try{
-    const tx=await rpc('getTransaction',[sig,{commitment,encoding:'jsonParsed',maxSupportedTransactionVersion:0}])
-    if(s!==run)return
+    const tx=await rpc('getTransaction',[sig,{commitment,encoding:'jsonParsed',maxSupportedTransactionVersion:1}])
+    if(s!==run||!s.pending.has(sig))return
     if(tx?.transaction?.signatures[0]!==sig || !tx.meta || !Number.isSafeInteger(tx.slot))throw Error('Missing receipt')
     const events=tx.slot>=startSlot?trackedReceipts(tx,sig,wallets,s.mint):[]
     s.pending.delete(sig)
     s.fresh.delete(sig)
     if(events.length){
       s.rows.push(...events)
-      s.rows.sort((a,b)=>b.slot-a.slot || a.sig.localeCompare(b.sig))
-      window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint:s.mint,rows:s.rows}}))
+      notify(s)
       render(s)
     }
   }catch{
@@ -131,10 +171,12 @@ async function readReceipt(s,sig){
 }
 async function scan(s) {
   try {
+    await s.loading
+    if(s!==run)return
     const scans=await Promise.allSettled(s.streams.map(stream=>scanAddress(s,stream)))
     if(s!==run)return
     s.failed=scans.some(x=>x.status==='rejected')
-    s.ready=s.streams.every(x=>x.ready)
+    s.ready=s.ready || s.streams.every(x=>x.ready)
     s.time=new Date().toISOString().slice(11,19)
     const queue=[...new Set([...s.fresh,...s.pending])].slice(0,6)
     for(const sig of queue)s.fresh.delete(sig)
@@ -204,7 +246,9 @@ onToken(mint => {
   busy=again=false
   page = 0
   filter = 'All'
-  run = mint ? {mint,rows:[],streams:wallets.map(address=>({address})),seen:new Set(),pending:new Set(),fresh:new Set(),inflight:new Set()} : null
+  run = mint ? {mint,floor:startSlot-1,rows:[],streams:wallets.map(address=>({address})),seen:new Set(),pending:new Set(),fresh:new Set(),inflight:new Set()} : null
+  if(run)run.loading=preload(run)
+  if($('ledger-csv'))$('ledger-csv').disabled=true
   for (const id of ['totals','pager','filters']) if ($(id)) $(id).hidden = true
   $('entries').replaceChildren()
   $('totals').replaceChildren()

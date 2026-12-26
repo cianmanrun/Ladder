@@ -1,0 +1,42 @@
+name: Index finalized burns and buybacks
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '1,11,21,31,41,51 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: receipt-index
+  cancel-in-progress: false
+jobs:
+  receipts:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/token-config
+          config=$(git rev-parse FETCH_HEAD)
+          git show "$config:token.json" > "$RUNNER_TEMP/token.json"
+          cp site/ledger-seed.json "$RUNNER_TEMP/ledger.json"
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/ledger-data >/dev/null; then
+            git fetch --depth=1 origin refs/heads/ledger-data
+            base=$(git rev-parse FETCH_HEAD)
+            git show "$base:ledger.json" > "$RUNNER_TEMP/ledger.json"
+            parent=(-p "$base")
+          fi
+          node tools/index-ledger.mjs "$RUNNER_TEMP/token.json" "$RUNNER_TEMP/ledger.json"
+          test "$(git ls-remote origin refs/heads/token-config | cut -f1)" = "$config" || exit 0
+          blob=$(git hash-object -w "$RUNNER_TEMP/ledger.json")
+          if [[ -n "${base:-}" && "$blob" == "$(git rev-parse "$base:ledger.json")" ]]; then exit 0; fi
+          tree=$(printf '100644 blob %s\tledger.json\n' "$blob" | git mktree)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          head=$(git commit-tree "$tree" "${parent[@]}" -m "Refresh finalized wallet receipts")
+          git push origin "$head:refs/heads/ledger-data"
