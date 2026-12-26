@@ -14,6 +14,24 @@ const tx = {
     {accountIndex:1,mint:'mint',owner:'reserve',uiTokenAmount:{decimals:6}}
   ],innerInstructions:[]}
 }
+import { workerReceipts } from '../worker/receipt.mjs'
+import { PublicKey } from '@solana/web3.js'
+{
+  const typed = structuredClone(tx)
+  const msg = typed.transaction.message
+  const owner = new PublicKey('11111111111111111111111111111111')
+  msg.accountKeys[0].pubkey = owner
+  msg.accountKeys[1].pubkey = new PublicKey(programId)
+  msg.instructions[0].programId = new PublicKey(programId)
+  msg.instructions[0].parsed.info.authority = owner.toBase58()
+  msg.instructions[0].parsed.info.account = programId
+  typed.meta.preTokenBalances[0].owner = owner.toBase58()
+  const read = () => workerReceipts(typed,'id',owner.toBase58(),'mint')
+  assert.equal(read()[0].units,1000001n)
+  msg.accountKeys[0].signer = false
+  assert.deepEqual(read(),[])
+  assert.deepEqual(workerReceipts(null,'id',owner.toBase58(),'mint'),[])
+}
 const parse = () => receipts(tx,'id','reserve','mint')
 assert.equal(parse()[0].units,1000001n)
 assert.equal(formatUnits(parse()[0].units,6),'1.000001')

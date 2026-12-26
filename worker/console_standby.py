@@ -5,12 +5,25 @@ import standby
 
 def setup(win,bar,append,events,address,node,repo,worker_env,unlock,launch,halt,child):
     root=standby.directory()
+    resume=sys.argv[sys.argv.index('--resume')+1] if '--resume' in sys.argv else None
+    def journal_matches():
+        import sqlite3
+        from contextlib import closing
+        path=repo/'.state'/(address+'.sqlite')
+        with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=2)) as db:
+            row=db.execute('SELECT data FROM history ORDER BY id DESC LIMIT 1').fetchone()
+            state=json.loads(row[0]) if row else {}
+            return state.get('asset')==resume and state.get('wallet')==address and not state.get('blocked')
     win.title('BurnOne | Official reserve')
     def line(text,**kwargs):
         ttk.Label(bar,text=text,wraplength=562,justify='left',**kwargs).pack(anchor='w',pady=4)
     line('BurnOne   /   Solana Mainnet',font=('Segoe UI',15,'bold'))
     line('回购钱包 1     '+address)
-    line('仅授权本机下一次明确发布并激活的 BURNONE 合约。当前地址待定。网站更新不会单独启动交易。')
+    if resume:
+        line('仅恢复当前合约  '+resume)
+        line('先核对原交易回执，再继续回购及销毁。不会重新提交已记录的订单。')
+    else:
+        line('仅授权本机下一次明确发布并激活的 BURNONE 合约。当前地址待定。网站更新不会单独启动交易。')
     line('持续预算，无累计上限。该钱包所有现有及后续到账的 SOL 均计入，每次计算留出 0.01 SOL。网络费及账户租金另计，失败也可能付费。')
     line('从观察高点回落 10%、20%、30%、40% 时，分别按可用余额的相同比例回购。反弹至跌幅一半时永久销毁一半回购库存，恢复高点时销毁剩余库存。不卖出。')
     line('点击授权即同意上述真实主网交易。请确保已有钱包备份。停止或关闭窗口可终止后续提交，已提交的交易无法撤回。')
@@ -43,12 +56,13 @@ def setup(win,bar,append,events,address,node,repo,worker_env,unlock,launch,halt,
         command([sys.executable,'-B','tools/standby_check.py',mint,str(ticket['revision'])])
         command([node,'worker/run.mjs','--check',mint,address])
         standby.validate_target(ticket,remote(),mint)
+        if resume and (mint!=resume or not journal_matches()):raise ValueError()
         return mint
     def reset():
         nonlocal session,phase
         phase='stopped'
         if session:
-            standby.cancel(session,root)
+            if not resume:standby.cancel(session,root)
             session=None
     def stop():
         try:reset()
@@ -58,8 +72,17 @@ def setup(win,bar,append,events,address,node,repo,worker_env,unlock,launch,halt,
             cancel.configure(state='disabled')
             start.configure(state='disabled')
     def arm():
-        nonlocal session,phase
+        nonlocal session,phase,target
         if phase!='ready' or busy or session:return
+        if resume:
+            target=resume
+            session=dict(owner=address,revision=config['revision'])
+            phase='verifying'
+            start.configure(state='disabled',text='已授权')
+            cancel.configure(state='normal')
+            status.configure(text='正在核验  '+target)
+            retry()
+            return
         try:session=standby.begin(config,root)
         except Exception:
             status.configure(text='无法创建本机授权，请检查目录权限。')
@@ -82,11 +105,17 @@ def setup(win,bar,append,events,address,node,repo,worker_env,unlock,launch,halt,
             if err:
                 status.configure(text='无法核对发布状态，稍后自动重试。')
                 win.after(7000,boot)
-            elif value.get('officialMint','') is not None or type(value.get('revision')) is not int:
+            elif value.get('officialMint','') != resume or type(value.get('revision')) is not int:
                 status.configure(text='当前已有正式 CA 或配置异常，未启用预授权。')
             else:
                 phase='ready'
                 config=value
+                if resume:
+                    if not journal_matches():
+                        stop()
+                        status.configure(text='记录与合约不一致或交易失败，已停止。')
+                        return
+                    start.configure(text='授权并恢复策略')
                 start.configure(state='normal')
                 status.configure(text='等待你确认  ·  未授权，未启动')
                 win.title('BurnOne | Ready for authorization')
@@ -96,7 +125,7 @@ def setup(win,bar,append,events,address,node,repo,worker_env,unlock,launch,halt,
             status.configure(text='合约、交易池或网络尚未通过核验，未解锁钱包。将重试同一地址。')
             win.after(15000,retry)
             return
-        if standby.receive(root,session)!=value:raise ValueError()
+        if (resume or standby.receive(root,session))!=value:raise ValueError()
         reset()
         status.configure(text='已核验并锁定  '+value)
         key=unlock(address)
@@ -107,7 +136,7 @@ def setup(win,bar,append,events,address,node,repo,worker_env,unlock,launch,halt,
     def retry():
         if phase=='verifying' and session and not busy:
             ticket=session
-            if standby.receive(root,ticket)!=target:
+            if (resume or standby.receive(root,ticket))!=target:
                 stop()
                 return
             job('verify',lambda:verify(ticket,target))
