@@ -1,7 +1,0 @@
-.snapshot,.history{font-size:13px;color:#626262;line-height:1.55;margin-top:14px}
-.snapshot a,.history a{color:inherit;text-decoration:underline}
-@media(max-width:480px){.snapshot{font-size:12px}.snapshot a{white-space:nowrap}}
-#wl[open] p,#wl[open] #wls{margin:16px 0;overflow-wrap:anywhere}
-#wl[open] #wx{display:block;margin-top:20px}
-#wl[open] .btn{white-space:normal}
-#wl[open]{max-width:min(430px,92vw)}

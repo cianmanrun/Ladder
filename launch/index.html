@@ -1,70 +1,35 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.dexscreener.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Launch on Ladder</title>
-<meta name="description" content="Launch a coin on pump.fun with its own market maker. It buys every step down and burns every step up.">
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Launch plan · One Dollar</title>
+<meta name="description" content="The One Dollar Experiment. Explore how token supply changes the valuation at $1, compare Solana tokens and check burns on-chain.">
 <meta name="theme-color" content="#ffffff">
-<meta property="og:title" content="Launch on Ladder"><meta property="og:description" content="Launch a coin on pump.fun with its own market maker. It buys every step down and burns every step up."><meta property="og:image" content="https://cianmanrun.github.io/Ladder/img/og.png"><meta property="og:url" content="https://cianmanrun.github.io/Ladder/launch">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../pad/icon.svg" type="image/svg+xml">
-<link rel="preload" href="../pad/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../pad/style.css"><link rel="stylesheet" href="../pad/pad.css">
-
-<link rel="stylesheet" href="../archive.css">
-</head>
-<body>
-<header class="wrap top">
-  <a class="logo" href="../" aria-label="Ladder"><svg viewBox="140 56 120 288" aria-hidden="true"><path d="M146 62h22v210h-22zM232 128h22v210h-22zM167 115.500l66 33v24l-66-33zM167 169.500l66 33v24l-66-33zM167 223l66 33v24l-66-33z"/></svg>Ladder</a>
-  <nav><a class="in" href="../launch/" aria-current="page">Launch</a><a class="in" href="../coins/">Coins</a><a id="xl" href="https://x.com/ladderonx" target="_blank" rel="noopener">X</a></nav>
-</header>
-<aside class="snapshot wrap">Unofficial archive · 2026-12-26 11:49 UTC · <a href="https://ladderx.lol/launch" target="_blank" rel="noopener noreferrer">Source</a></aside>
-
-<main class="wrap">
-  <section class="hero lh">
-    <div class="left">
-      <h1>Launch a coin with its own market maker.</h1>
-      <p class="sub">It launches on pump.fun and gets its own ladder to $1 billion. Its creator fees buy every step down and burn every step up.</p>
-      <p class="snapshot">Local preview only. Nothing you enter is uploaded. Connect a wallet and submit on the original site.</p>
-      <form id="form" novalidate>
-        <div class="who">
-          <button class="pick" id="pk" type="button"><span>Picture</span><img id="pi" alt="Your coin's picture" hidden></button>
-          <input id="file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
-          <div><label for="name">Name</label><input id="name" maxlength="24" autocomplete="off" spellcheck="false"><label for="sym">Ticker</label><input id="sym" maxlength="10" autocomplete="off" spellcheck="false" autocapitalize="characters"></div>
-        </div>
-        <div><label for="about">Description <span>optional</span></label><textarea id="about" maxlength="200" rows="2"></textarea></div>
-        <div class="two"><div><label for="x">X link <span>optional</span></label><input id="x" maxlength="90" placeholder="x.com/yourcoin" autocomplete="off" spellcheck="false"></div><div><label for="buy">Your first buy in SOL <span>optional</span></label><input id="buy" inputmode="decimal" placeholder="0" autocomplete="off"></div></div>
-        <dl class="bill"><div><dt>First SOL for its market maker</dt><dd>0.01 SOL</dd></div><div><dt>Your first buy</dt><dd id="cb">0 SOL</dd></div><div class="sum"><dt>Total, with network costs</dt><dd id="ct">about 0.015 SOL</dd></div></dl>
-        <button id="go" type="submit">Review launch</button><p id="msg" role="status"></p>
-        <p class="sub">If you experience any problems, please let us know <a href="https://x.com/ladderonx" target="_blank" rel="noopener">on X</a> and we'll look into it.</p>
-      </form>
-    </div>
-    <div class="right"><p id="rung"><b id="pn">Your coin starts here</b><span>20 rungs, each worth twice the one below.</span></p><div id="big"></div></div>
-  </section>
-  <section id="fees">
-    <h2>Where the creator fees go</h2>
-    <div class="split" role="img" aria-label="80% to the coin's own market maker, 20% to Ladder's"><i class="a"></i><i class="b"></i></div>
-    <div class="parts"><div><b>80%</b><p>Your coin's own market maker. It buys the dips and burns what it bought on every rung up.</p></div><div><b>20%</b><p>Ladder's market maker, which does the same for Ladder.</p></div></div>
-    <p class="sub">The split is saved with your coin when it launches and stays that way. You don't receive creator fees yourself.</p>
-  </section>
-  <section id="rules">
-    <h2>What your coin gets</h2>
-    <ol>
-      <li><b>It buys on the way down.</b><span>At 10, 20, 30 and 40% under the high, it spends that same share of the SOL it has ready. After the fourth buy, it starts counting again from there.</span></li>
-      <li><b>It burns on the way up.</b><span>Every time the market cap climbs onto a rung, all the coins it holds are burned.</span></li>
-      <li><b>It never sells.</b><span>Coins only leave its wallet by being burned. Every buy and burn is on your coin's page with its link on Solscan.</span></li>
-      <li><b>What it can't do.</b><span>It spends the fees your coin earns, so it does little until people trade. It can soften a dip, but it can't stop a big sell-off.</span></li>
-    </ol>
-  </section>
-</main>
-<footer class="wrap"><span>Ladder</span><span id="ft">Every coin launches on pump.fun</span></footer>
-<dialog id="wl"><h2>Launch preview</h2><div id="wls"></div><p>Choose a wallet on ladderx.lol and re-enter your details there. No data is sent from this preview.</p><a class="btn" href="https://ladderx.lol/launch" target="_blank" rel="noopener noreferrer">Open ladderx.lol/launch</a><button class="plain" type="button" id="wx">Close</button></dialog>
-<script id="d0" type="application/json">{"open":true,"full":false}</script>
-<script type="module" src="../pad/launch.js"></script>
-<noscript>Enable JavaScript for the local preview.</noscript>
-
-</body>
-</html>
+<link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
+<link rel="stylesheet" href="../style.css?v=od1"></head>
+<body data-root="../"><header class="top wrap"><a class="logo" href="../"><img src="../img/mark.svg" alt="" width="32" height="32">One Dollar</a>
+<nav id="nav" aria-label="Main"><a href="../launch/" aria-current="page">Launch</a><a href="../coins/">Coins</a><a href="../history/">Activity</a><a href="../proof/">Proof</a><a href="../rules/">Rules</a></nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><span class="ca" title="No official token has been issued">CA <b>TBA</b></span>
+<a class="primary" href="../#find">Check a coin</a><button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
+<main class="wrap"><section class="hero launch"><div><h1>Plan a coin’s path to <em>$1.</em></h1>
+<p class="intro">Prepare a launch with one billion tokens. Review the fee split and save your plan locally.</p>
+<form id="plan" novalidate>
+<div class="who"><button type="button" id="pick"><span>Choose image</span><img id="picture" alt="Token artwork" hidden></button><input type="file" id="file" hidden accept="image/png,image/jpeg,image/gif,image/webp">
+<div><label>Name<input id="name" maxlength="24" autocomplete="off"></label><label>Ticker<input id="symbol" maxlength="10" autocomplete="off"></label></div></div>
+<label>Description <small>Optional</small><textarea id="description" maxlength="200" rows="3"></textarea></label>
+<div class="two"><label>X link <small>Optional</small><input type="url" id="social" placeholder="https://x.com/"></label><label>First buy in SOL <small>Optional</small><input id="first" inputmode="decimal" placeholder="0"></label></div>
+<div class="bill"><div>Planned reserve <strong>0.01 SOL</strong></div><div>Your first buy <strong id="buy">0 SOL</strong></div><div>Total before network and creation fees <strong id="cost">0.01 SOL</strong></div></div>
+<button>Review launch plan</button><p id="plan-msg" role="status"></p></form>
+<p class="sub">Planning only. No wallet request, payment or token issuance. Artwork stays on your device.</p></div><aside class="billbox"><div class="banknote" id="note"></div><div class="serial"><span id="serial">1,000,000,000</span> <span>ORIGINAL SUPPLY</span></div></aside></section>
+<section><h2>Where creator fees would go</h2><div class="split"><div>80%</div><div>20%</div></div><div class="two"><div><b>Coin reserve</b><p>Buy back this coin on drawdowns and retire inventory during recoveries.</p></div><div><b>Protocol reserve</b><p>Fund the protocol’s own strategy. The proposed split leaves no direct creator payout.</p></div></div></section><section><div class="heading"><h2>How it works</h2><a href="../rules/">Read the rules</a></div>
+<p class="sub">The proposed strategy for new coins. Mainnet execution is not active.</p>
+<ol class="steps">
+<li><b>Collect creator fees.</b><span>Trades generate fees in SOL. The proposed split sends 80% to the coin’s own reserve and 20% to the protocol reserve.</span></li>
+<li><b>Buy on the way down.</b><span>Each drawdown sets a budget for a buyback. A deeper drawdown unlocks a larger share of the remaining SOL.</span></li>
+<li><b>Burn on recovery.</b><span>When the price recovers, the plan retires tokens from the buyback wallet in stages. The remaining supply sets a new dollar target.</span></li>
+<li><b>Check the result.</b><span>Compare the supply before and after a burn. Holders keep the same number of tokens and own a larger fraction of the remaining supply.</span></li>
+</ol></section>
+<dialog id="review"><h2>Launch plan</h2><div id="review-data"></div><p>This export is a local draft. It does not create a token or configure fees on-chain.</p><div class="linkbar"><button id="download">Export JSON</button><button id="back" class="plain">Edit plan</button></div></dialog></main>
+<footer class="wrap"><span>The One Dollar Experiment</span><div><a href="../rules/">Method</a><a href="../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
+<script type="module" src="../common.js?v=od1"></script>
+<script type="module" src="../launch.js?v=od1"></script>
+</body></html>

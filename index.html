@@ -1,95 +1,38 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.dexscreener.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ladder</title>
-<meta name="description" content="A market maker climbing to $1 billion. It buys every step down and burns every step up.">
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>The One Dollar Experiment · One Dollar</title>
+<meta name="description" content="The One Dollar Experiment. Explore how token supply changes the valuation at $1, compare Solana tokens and check burns on-chain.">
 <meta name="theme-color" content="#ffffff">
-<meta property="og:title" content="Ladder"><meta property="og:description" content="A market maker climbing to $1 billion. It buys every step down and burns every step up."><meta property="og:image" content="https://cianmanrun.github.io/Ladder/img/og.png"><meta property="og:url" content="https://cianmanrun.github.io/Ladder/">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="./img/icon.svg" type="image/svg+xml">
-<link rel="preload" href="./fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./archive.css">
-</head>
-<body>
-<p id="note" hidden>Rehearsal on somebody else's coin. Prices are real, the buys and burns are only calculated.</p>
-<header class="wrap top">
-  <a class="logo" href="./" aria-label="Ladder"><svg viewBox="140 56 120 288" aria-hidden="true"><path d="M146 62h22v210h-22zM232 128h22v210h-22zM167 115.500l66 33v24l-66-33zM167 169.500l66 33v24l-66-33zM167 223l66 33v24l-66-33z"/></svg>Ladder</a>
-  <nav><a href="./launch/">Launch</a><a href="./coins/">Coins</a><a href="#trades">Trades</a><a href="#check">Proof</a><a href="#rules">Rules</a><a id="xl" target="_blank" rel="noopener" hidden>X</a><a id="buy" target="_blank" rel="noopener" hidden>Buy<span> on pump.fun</span></a><button id="ca" type="button" hidden></button></nav>
-</header>
-<aside class="snapshot wrap">Unofficial archive · 2026-12-26 11:49 UTC · <a href="https://ladderx.lol/" target="_blank" rel="noopener noreferrer">Source</a></aside>
+<link rel="icon" href="./img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/geist.woff2">
+<link rel="stylesheet" href="./style.css?v=od1"></head>
+<body data-root="./"><header class="top wrap"><a class="logo" href="./"><img src="./img/mark.svg" alt="" width="32" height="32">One Dollar</a>
+<nav id="nav" aria-label="Main"><a href="./launch/">Launch</a><a href="./coins/">Coins</a><a href="./history/">Activity</a><a href="./proof/">Proof</a><a href="./rules/">Rules</a></nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><span class="ca" title="No official token has been issued">CA <b>TBA</b></span>
+<a class="primary" href="./#find">Check a coin</a><button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">
-  <section class="hero">
-    <div class="left">
-      <h1>A market maker climbing to $1 billion.</h1>
-      <p class="sub">It buys every step down and burns every step up. Creator fees pay for all of it.</p>
-      <p style="margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px 24px"><a href="./launch/">Launch a coin with its own market maker</a><a href="./coins/">See launched coins</a></p>
-      <div class="cap"><div><strong id="cap">$0</strong><span id="where"></span></div><div class="tabs" id="tabs" role="group" aria-label="Chart range"><button type="button" data-r="15m">15m</button><button type="button" data-r="1h" aria-pressed="true">1h</button><button type="button" data-r="6h">6h</button><button type="button" data-r="24h">24h</button><button type="button" data-r="all">All</button></div></div>
-      <div id="chart" role="img" aria-label="Market cap chart"></div>
-      <p class="key"><span><i class="o"></i>bought</span><span><i class="b"></i>burned</span></p>
-      <div class="next"><div><h2>Next buy</h2><b id="nb"></b><span class="far" id="nbd"></span><p id="nbt"></p></div><div><h2>Next burn</h2><b id="nf"></b><span class="far" id="nfd"></span><p id="nft"></p></div><div id="gone" hidden><h2>Burned so far</h2><b id="gn"></b><span class="far" id="gp"></span><p>Gone for good. <a href="#trades">See the trades</a></p></div></div>
-    </div>
-    <div class="right"><p id="rung" aria-live="polite"></p><div id="big"></div></div>
-  </section>
-
-  <section id="made" hidden>
-    <h2>Launched on Ladder</h2>
-    <p class="sub">Each of these coins has its own market maker, following the same rules as Ladder.</p>
-    <div class="tbl" id="ml"></div>
-    <p class="links"><a href="./coins/">See all coins</a><a href="./launch/">Launch a coin</a></p>
-  </section>
-
-  <section id="bag">
-    <h2>Your share of Ladder</h2>
-    <p class="snapshot">Live wallet balance compared with the archived supply. No signatures.</p><form id="bf"><input id="bi" placeholder="Paste your wallet address" aria-label="Wallet address" autocomplete="off" spellcheck="false" maxlength="60"><button>Check my share</button></form>
-    <p id="bs" aria-live="polite">See how much Ladder's burns have grown it. Nothing to connect or sign.</p>
-    <div class="next" id="br" hidden><div><h2>You hold</h2><b id="b1"></b><p>coins</p></div><div><h2>Your share now</h2><b id="b2"></b><p>of all coins left</p></div><div><h2>Without Ladder's burns</h2><b id="b3"></b><p>for the same coins</p></div></div>
-  </section>
-
-  <section id="find">
-    <h2>Where is your coin?</h2>
-    <form id="ff"><input id="fi" placeholder="Paste any pump.fun coin address" aria-label="Coin address" autocomplete="off" spellcheck="false" maxlength="60"><button>Put it on the ladder</button></form>
-    <p id="fr" aria-live="polite"></p>
-  </section>
-
-  <section id="trades">
-    <h2>Every trade</h2>
-    <p class="sub" id="ts"></p>
-    <div class="tbl" id="tb"></div>
-    <button class="plain" id="more" type="button" hidden>Show more</button>
-    <p class="history"><a href="./transactions/4MXBHE2wsq96Yb8AWfTALkBnj61SrU69dKJQFNm5pump.csv" download>Download on-chain history (CSV)</a></p>
-  </section>
-
-  <section id="check">
-    <h2>Check it yourself</h2>
-    <p class="sub">Your browser asks Solana directly, without going through this site, and puts the answers next to ours.</p>
-    <div class="chk"><div class="r h"><span></span><span>Archive</span><span>Solana now</span></div>
-      <div class="r"><span>SOL ready to buy</span><span id="p1">0</span><span id="s1">–</span></div>
-      <div class="r"><span>Coins waiting to burn</span><span id="p2">0</span><span id="s2">–</span></div>
-      <div class="r"><span>Coins left in existence</span><span id="p3">0</span><span id="s3">–</span></div></div>
-    <div class="act"><button id="go" type="button">Ask Solana</button><p id="say" aria-live="polite"></p></div>
-    <p class="links" id="wl"></p>
-  </section>
-
-  <section id="rules">
-    <h2>The rules</h2>
-    <ol>
-      <li><b>Creator fees fund it.</b> <span>Part of the fees go to one public wallet, and that wallet does all the buying and burning.</span></li>
-      <li><b>It buys on the way down.</b> At 10, 20, 30 and 40% under the high, it spends that same share of the SOL it has ready. After the fourth buy, it starts counting again from there.</li>
-      <li><b>It burns on the way up.</b> There are 20 rungs from $1.9K to $1B, each worth twice the one below. Every time the market cap climbs onto a rung, all the coins it holds are burned.</li>
-      <li><b>It never sells.</b> Coins only leave the wallet by being burned, and anyone can see that on Solscan.</li>
-      <li><b>What it can't do.</b> Fees are a small part of what gets traded, so it can soften a dip but it can't stop a big sell-off. $1 billion is the goal, not a promise.</li>
-    </ol>
-  </section>
-</main>
-<footer class="wrap"><span>Ladder</span><span id="ft"></span></footer>
-<script id="d0" type="application/json">{"live":true,"x":"https://x.com/ladderonx","engine":"CQgjZ2jiJgiP9hjp9Fz2CDf8bWyrg4CbRxZxYCP6QGzE","rungs":20,"steps":[10,20,30,40],"now":1798285783108,"mint":"4MXBHE2wsq96Yb8AWfTALkBnj61SrU69dKJQFNm5pump","born":1798055237220,"cap":37236.4119560733,"capAt":1798285781016,"high":44941.603951433084,"fill":3,"on":4,"best":7,"reached":{"0":{"at":1798055237555,"usd":5218.751103265623,"burned":0,"n":0},"1":{"at":1798055237555,"usd":5218.751103265623,"burned":435719.280102,"n":1,"last":"4Yo8qFWeXvMCJqe3agRVehQN57jPL2CLWBHESphm4QUhnaP7acfQfHinvPd6fGKuwv64P86iTSEdMcCre53ZMukQ"},"2":{"at":1798055273941,"usd":7721.633362254882,"sig":"42oxX7JM5D7whw5pQZL9ohz2pgw1AAaw8wtosWN8c5aXuSwDNCYjrnPfbZfV7GXbGvE3wq9hzyjfyiejctNvnnus","burned":408570.039691,"n":4,"last":"bdcyuiMr1qpkFmKnWdoMEjyoRKcBGkXXnPKo4SuVpfohTFmyjpJFHxMosGJALWD7uat9LhE1s8iJvVURMTZrLVX"},"3":{"at":1798055745884,"usd":15974.518374698817,"sig":"3gdsqVhwJ9Ka7St7obgCBt8PLrFBBvL71aZGLJ7zMhX1gjs6rgb7v8LaMMbySzR9rccwEQZ2AnJsC6k1ptqaTe2z","burned":8266828.102363001,"n":3,"last":"3SY54r72a6zRGjxxosTo8kBm5EyY83gDVCGoaXWT9XpZ1iBCLeRcmGGg2qTaawnGGsYvE6Huso3gwBMjSqTNj6tf"},"4":{"at":1798055938459,"usd":33929.09876354437,"burned":10516986.069410998,"n":13,"last":"36jPCTgNgHScJrUCrpJyts6GChPo3zc4F4SeznGGAZ79gRgFYdLHg9o1qryG3YwWXxH1TXvsvzYL9bnAewR1J5Sj"},"5":{"at":1798056219122,"usd":62883.6211336905,"burned":12905209.106353002,"n":25,"last":"vsLhLNFsdwvuzYSELdao4ApopvLZbUm4SHhR9nbD4LfVPQY4ZJq7ZS3mi7jK2fLD2b7LdPbRRJAty3gEqY1M7d6"},"6":{"at":1798063391984,"usd":122697.0042403122,"sig":"4ps24PQWzwJegVSTPsjnACxsqpPTo4PRiEgAHHPg9McXKCRQ2oQMH4WsmvuR4UDZeeYRXwcX1Ejg9REmBsuzQ5ZB","burned":8135798.765606,"n":35,"last":"3h6tPitR98accBtitSr3S6khWH3w8NprKLXwMxtJWqYJor9U3vuKiYuVGg9DoGdVYoF6YoWdHkcZgrjsggUP7Z5m"},"7":{"at":1798108589015,"usd":296290.4955216249,"sig":"toRSGohYuux5pzm6oUFxSNNwgzMhXkYC5G3h4xHTZv8VPhFjj7ipsEqwdyYgrEo65huVoeczj1XaWdg13u4DKLU","burned":3058505.2199759996,"n":10,"last":"eAfJPTyJEM8bpgYyR42nMGqsPfh2DvCivZGBxe8Tg5QqhXxF5RZGb1vv6cw6jEVEQEvUQURNiMw7D3EKhhWvgLh"}},"waiting":[{"down":10,"usd":40447.44355628978,"done":true},{"down":20,"usd":35953.28316114647,"done":true},{"down":30,"usd":31459.122766003158,"done":true},{"down":40,"usd":26964.96237085985,"spend":0.3916964552}],"ready":0.979241138,"held":0,"buys":260,"burns":91,"spent":53.40516138100002,"burned":43727616.58350201,"supply":932060187.58757,"account":"9m5WrcD5igjGJtCXRTyqtJRtiER2MtRC6yRo62GjHKGg","moves":[{"at":1798274301844,"rung":4,"usd":31198.020910353578,"k":"burn","n":1165829.569191,"sig":"36jPCTgNgHScJrUCrpJyts6GChPo3zc4F4SeznGGAZ79gRgFYdLHg9o1qryG3YwWXxH1TXvsvzYL9bnAewR1J5Sj"},{"at":1798273649154,"usd":30656.44127402583,"down":31.8,"high":44941.603951433084,"step":3,"part":0.30000000000000004,"k":"buy","n":297312.088746,"sol":0.179272356,"sig":"F3fEE4Jqu2aewhUbZ8kxVVFN5hFJGo6pwCmJEbtmZQnofR9tienBH3knvRB3XzfuWcAzQQ4PDv75zz8qbtjRDGw"},{"at":1798273323260,"usd":32438.522053856457,"down":27.8,"high":44941.603951433084,"step":2,"part":0.19999999999999996,"k":"buy","n":200629.485534,"sol":0.129301939,"sig":"5NuZjiZWUpwKzRToRZz2fhruUMkzqxFtPNT2Cmmis9sz4SWvbtGoDRPfNspP3METAchiaYnGnLEoAUSQWNzZnYnP"},{"at":1798271363006,"usd":40142.64993610732,"down":10.7,"high":44941.603951433084,"step":1,"part":0.09999999999999998,"k":"buy","n":96088.974458,"sol":0.070655516,"sig":"3gFtvBtX52dWAECHigttvsGShzbp3KoEmqEcV4iKurqwaMxzb74ESDJL4xax2fgUqkkUDepxEt9JdWqmifKvz41W"},{"at":1798268023364,"usd":39851.42312095294,"down":10.7,"high":44606.061504301375,"step":1,"part":0.09999999999999998,"k":"buy","n":81599.725627,"sol":0.062534685,"sig":"PypPXUbghTp7yzyK5N4mkBBf1K1AknMBaXMSnUh4GLxnsCEsUz726S6oU6sgw5PfzxesKDdgHzeaLm8PxvneVf8"},{"at":1798266382178,"usd":42133.129925265996,"down":40.3,"high":70554.01572848247,"step":4,"part":0.4,"k":"buy","n":490199.294826,"sol":0.382544929,"sig":"5TVDWjKv88rfNFjdwpGbPec6SKevst6BNNvkqPWHrmAneeebWHfSrSDZx3Yq2Et8AosHrtfd9TUK1rdseFQqJbvp"},{"at":1798257027345,"rung":5,"usd":66540.9296946364,"k":"burn","n":385604.564256,"sig":"vsLhLNFsdwvuzYSELdao4ApopvLZbUm4SHhR9nbD4LfVPQY4ZJq7ZS3mi7jK2fLD2b7LdPbRRJAty3gEqY1M7d6"},{"at":1798253428006,"usd":48981.59941841548,"down":30.6,"high":70554.01572848247,"step":3,"part":0.30000000000000004,"k":"buy","n":224963.06464,"sol":0.202427734,"sig":"3Qt5qcZ2Lb1fMDpiC4SWxW7rwrSimf59DSjSXgKge6iZLGZvZSQrzWVefYGWYirF8wTLmFGiEQR4pW9tRAUsQMLB"},{"at":1798251280675,"usd":56310.38346677368,"down":20.2,"high":70554.01572848247,"step":2,"part":0.19999999999999996,"k":"buy","n":160641.499616,"sol":0.16060464,"sig":"3jqjNLVduvHC3P3PBtvSipXixFda1MgArWZNuG7dj2ADU1BNNzfT8fPu5AgtqoWY8fXyAf1amGAoiEJB7MB1LMzT"},{"at":1798247836654,"rung":5,"usd":61902.48953739473,"k":"burn","n":67932.977513,"sig":"27EM8JYydeuMHN2yX1sSpxnbZsxLzBEsEhMT8knmTJAhkCduKCdcqMdcUFjEFS5NcNZEQ7eKKNQ4TCzqj8ycXsZf"},{"at":1798247818582,"usd":62118.24805935886,"down":12,"high":70554.01572848247,"step":1,"part":0.09999999999999998,"k":"buy","n":67932.977513,"sol":0.072587917,"sig":"2QtjTxSrwUkQeDvqsd3PNt8U8z6RwDKJHzrmPfCng9EwWXAufqJvL7LGPkqbuMY87cStWG9LtX24E1m2pbgY6ee"},{"at":1798247816149,"rung":5,"usd":70554.01572848247,"k":"burn","n":2200755.120912,"sig":"o6cAMqKNjsFtsRm6Dj7qB3soE4Vgch4Dj55rCfCnfoAQgzmkccGkN8fhddSqCMfUemN19kuxe8hHequjCw3b8r9"},{"at":1798246711520,"usd":51523.472745643194,"down":14.7,"high":60382.378690356636,"step":1,"part":0.09999999999999998,"k":"buy","n":72543.001811,"sol":0.07129137,"sig":"2FX7wWp4LBvoELWuKG34QYsuX28v5cbkSZvJjqk1SnPy7UPfEZ7rRYfbs8Ejxmeq5TwMpxUS45xfh4ZqwLEfdiV5"},{"at":1798246604353,"usd":55811.393582823526,"down":40.4,"high":93670.00390510242,"step":4,"part":0.4,"k":"buy","n":406997.355313,"sol":0.43252876,"sig":"4vh9J2BXtS9Xc4JzMqtYw5royXex1TMciM7Vxx51uu7t7aq7hjrQ21MTpGjTaqjRd6sYygD4nse5fwd2nFW6k3t9"},{"at":1798237954873,"usd":64704.32954447896,"down":30.9,"high":93670.00390510242,"step":3,"part":0.30000000000000004,"k":"buy","n":229654.478003,"sol":0.286773183,"sig":"44Jb5MAdJ3SFYrWtoCAYGyK8C9ebSqCUDi2rYN9fdZ2xKCp66uuPcHF8qx8yYhhdBnzysF6KunWUMrQfBUWb3rm"},{"at":1798231718033,"usd":71796.74100116473,"down":23.4,"high":93670.00390510242,"step":2,"part":0.2799999999999999,"k":"buy","n":212991.487731,"sol":0.307062697,"sig":"2rtmsswafNg42ttNcmaPm9HCLcgzdKCsuLeUcNvB5CZbajWHFKQLxoe5mQDNrB25SF58ckL6NBUFMJYX5jijgdr1"},{"at":1798229496176,"usd":66627.56054429202,"down":43.1,"high":117005.02768766621,"step":4,"part":0.4,"k":"buy","n":418655.649032,"sol":0.544884392,"sig":"4YQMecgLSDe7eUwcaUc8U1ypD3pTNrDkcKJVKS7cfqjCnaFa5kw5grc6WJ8fjyVfXFgnVHdN8LagmtDWS3PnMPUg"},{"at":1798220555117,"usd":80194.4242794547,"down":31.5,"high":117005.02768766621,"step":3,"part":0.30000000000000004,"k":"buy","n":176962.479174,"sol":0.260779659,"sig":"xwbS7rPzDAezE6GcER7W83QHhsXLPoDLMzPkkEGFD2xRiFWanwiPJEUnzSqTCHDykwkd6qJKHavBXKY2usQ2eVW"},{"at":1798216567286,"usd":93378.84480749154,"down":20.2,"high":117005.02768766621,"step":2,"part":0.19999999999999996,"k":"buy","n":104541.452627,"sol":0.173522751,"sig":"s1pEJCTfuwnHjdn4f3CLTx7YC1X4bsuHfiZdkDNR2APPdBB8GzRXX4b2tFRLoV6H6KvMG9b17uJWnUAXMuo3vyr"},{"at":1798215053852,"usd":98873.37592808789,"down":15.5,"high":117005.02768766621,"step":1,"part":0.09999999999999998,"k":"buy","n":48985.466459,"sol":0.088170799,"sig":"4g9U24MbFKZT9uT6RGi4Z2ycj5EY1LGLMsgUarxPXuzuqxh5yBLdb4aWokceVWBUZLsoohdtwXcTyByips3hXaNk"},{"at":1798213097985,"usd":88796.72617978684,"down":10.3,"high":99044.00845298367,"step":1,"part":0.09999999999999998,"k":"buy","n":50351.871491,"sol":0.079449646,"sig":"27ECxEwUi1NuQuuJXnjjJRciVpKYhdgwdXbj7j1pTZacEvNEcCHFKMAU3WhD9kr5EmAE1YKihx8xMGuruZPxTi5Q"},{"at":1798210634768,"usd":78534.41952242776,"down":40.5,"high":131956.24916583713,"step":4,"part":0.4,"k":"buy","n":283774.915633,"sol":0.417872743,"sig":"5RSFCgrXAX7eZxU9kkaK7CmJCFTnETFNPKng7EcPEF8qSpoih3RTCHdorpV7VLvRctq8j8X3oNkTFi2HuZGjEEmp"},{"at":1798207395068,"usd":91930.41131789026,"down":30.3,"high":131956.24916583713,"step":3,"part":0.30000000000000004,"k":"buy","n":195296.963638,"sol":0.325142534,"sig":"4WExsMZo6BqR88cB5RdwQgPssyUWc7SFLnJJGc6ZwpwrjyoDF5m7xwuKRu7c1d9goWBKVyjGujhsyCfKczqvg9tr"},{"at":1798206577128,"rung":6,"usd":125515.74220980797,"k":"burn","n":145684.350075,"sig":"3h6tPitR98accBtitSr3S6khWH3w8NprKLXwMxtJWqYJor9U3vuKiYuVGg9DoGdVYoF6YoWdHkcZgrjsggUP7Z5m"},{"at":1798206005944,"usd":101390.7184327619,"down":23.2,"high":131956.24916583713,"step":2,"part":0.2799999999999999,"k":"buy","n":145684.350075,"sol":0.277106303,"sig":"3enTgphc5NMkEFRvemjaeLTbJRJLkKXbXUs8PyMR8si8jw8ZwXizEAoXBdhWL165rq4ocwQrpxomCV5j4prqdEjr"},{"at":1798206003283,"rung":6,"usd":131956.24916583713,"k":"burn","n":148049.490309,"sig":"4SNbjucfLg8r6nYR2zYPf73pVyJSna7xYhE3unH3fRfi6UzkxNcJExGpCPigXZY3Me9nuJjw8SmWs59HpzkSnAoX"},{"at":1798205341455,"usd":79393.81613727991,"down":10.5,"high":88666.67968669198,"step":1,"part":0.09999999999999998,"k":"buy","n":69141.445484,"sol":0.092321255,"sig":"4n6GZYCDgoeYrK3MLPGTSgu9xJ1LdJtcbpa8SRATkhM6KSfhaH3i6Xk3gZVzK3dYoQ9f83q8tBSesofJwieGt4BG"},{"at":1798204876282,"usd":67315.10347072365,"down":10.1,"high":74879.29395909018,"step":1,"part":0.09999999999999998,"k":"buy","n":78908.044825,"sol":0.093588498,"sig":"2YPcomQArLsWAnFSteCVxcKLQYV1UMZnaaizCmmGQUwva4pQmfznHRirrG8Ws8bSzGidvwCSthFQegqrUFxtmp5M"},{"at":1798204018009,"rung":5,"usd":61127.551379804994,"k":"burn","n":61810.581904,"sig":"3eT3iqMa5sMztwA912Rg2286FRaiv7qhRS5W1xkJ9m4C9TRQb3r8QVh9ZXwo19NyBPuDktR6UAnKk5yZRR2MWgPZ"},{"at":1798202992216,"usd":65984.67966010945,"down":10.8,"high":73957.1806276105,"step":1,"part":0.09999999999999998,"k":"buy","n":61810.581904,"sol":0.071467019,"sig":"541cvEPr4bpPPWVXxRGszgTyZJkxmqXDGfeyE3nmYfaNabAshvYnAGKYtP4QdzPYXXqAhwZsj4iAN8JhB97QN17v"},{"at":1798202778099,"rung":5,"usd":63030.091137996766,"k":"burn","n":1211632.677515,"sig":"3TxEyLbMKGBM5bZHrT1n7zfgeYYNiRNrGqarZrtD4BiEvYR9X2HBSebo2LKq5CTzWZ47zoyt1H6uU4ZMRm5Lqf3K"},{"at":1798202775373,"usd":57031.55368936036,"down":46.8,"high":107157.29415042092,"step":4,"part":0.4,"k":"buy","n":296916.495375,"sol":0.354392603,"sig":"61kAy49SuuxzqGvX2XWfQN85RMahUpnoctwJrhMHzQpHKKocghWveQQ87AZLSzBrBjERABmGBnALoGZbYgUWFz4w"},{"at":1798202022756,"usd":69575.19544004885,"down":35.1,"high":107157.29415042092,"step":3,"part":0.30000000000000004,"k":"buy","n":264871.107525,"sol":0.352873092,"sig":"ZQETpy7FhBzxVBhvjyCACa3jRfcQzCY1Pvmi1djBQzZZK8BRXDT8f9536HQ4iYU3wRPV1ZCrNNyJrShPu2h8S2D"},{"at":1798201272184,"usd":76798.27778059333,"down":28.3,"high":107157.29415042092,"step":2,"part":0.19999999999999996,"k":"buy","n":170003.517427,"sol":0.245843532,"sig":"3y1xdHBfkeoua7gdZN7o9ngbAN2jbMSs5A5MxkZ3tLJe6ZPJWRfC4JNZcmCgvKZSquMg6KiVfuK8d8GNSRcgZ1UZ"},{"at":1798200186476,"usd":95753.65309633531,"down":10.6,"high":107157.29415042092,"step":1,"part":0.09999999999999998,"k":"buy","n":75282.353678,"sol":0.124920847,"sig":"5BmDknQ4cYN3vTt1856jQQKHYURydYtDb5yFM9V3VDuCfsckfBvTv1591WmPoybAuSPhw27xrCzgGESnV3TztFNE"},{"at":1798198172562,"usd":92797.54994292384,"down":40.5,"high":155931.98511917563,"step":4,"part":0.4,"k":"buy","n":404559.20351,"sol":0.697618824,"sig":"3nr5X4hU1q6DCTVaCSxnoKcueJ9mWhopSVnXxvn28HMs9A1wr8FFFKr7Fu2rZjXA5MPCfvQynw91MYRL7jEdcRi1"},{"at":1798188307792,"rung":6,"usd":126107.16354982741,"k":"burn","n":176619.644244,"sig":"65Pw6mwvvFT8DRumt5K7n8KUG9NjCCqJGkqm1yxLYu7qzSijv5mAXmCsrdpT8SQ7agHYUzwc7mXZJy2KVwNp4Vzj"},{"at":1798187132216,"usd":106048.95368364565,"down":32,"high":155931.98511917563,"step":3,"part":0.30000000000000004,"k":"buy","n":176619.644244,"sol":0.343814602,"sig":"2DxA2aYpKWQ4xPQDkbMJPNvhTyH6Qnd1bQVfSar4QyJJgPdSC8YEis4qagaCz5abgpjmgEM9jL9xe7xCnKTRku6W"},{"at":1798186100949,"rung":6,"usd":122127.48734129798,"k":"burn","n":116946.494355,"sig":"un9auvZMoDBRSiPZXNbRfGme8xTgi1APbx5ry8VsjWH58fBuVbM9Yxg4cCnTLm85n3fYusogmDect6MiHtPFwLo"},{"at":1798185939344,"usd":122034.70972677448,"down":21.7,"high":155931.98511917563,"step":2,"part":0.19999999999999996,"k":"buy","n":116946.494355,"sol":0.256048606,"sig":"2285yVqaugyEp7C9yFjKQq1sNVx3kgCHLLQjXHiHxwFVzZssCkUEG8icNRupLUWxx7Y865pxSEM2nLHKcmw3znLR"}]}</script>
-<script type="module" src="./app.js"></script>
-<noscript>This page needs JavaScript to read live data.</noscript>
-
-</body>
-</html>
+<section class="hero"><div class="left">
+<h1>Can a coin burn<br>its way to <em>$1?</em></h1>
+<p class="intro">One billion tokens. One dollar each. What if creator fees funded buybacks during dips and those tokens were burned on recovery?</p>
+<div class="linkbar"><a href="launch/">Plan a launch</a><a href="coins/">Explore coins</a><a href="rules/">How it works</a></div>
+<div class="lab">
+<div class="readout"><div><small>Valuation at $1 <span class="model-tag">/ Supply model</span></small><strong id="target" aria-live="polite">$750,000,000</strong></div><div class="tabs" id="presets" aria-label="Burned supply"><button data-burn="0">0%</button><button data-burn="25" aria-pressed="true">25%</button><button data-burn="50">50%</button><button data-burn="90">90%</button></div></div>
+<div class="plot" id="plot"></div>
+<div class="inline control"><label for="burn">Supply burned <output id="burn-val">25%</output></label><button class="text" id="reset">Reset</button></div>
+<input type="range" class="slider" id="burn" min="0" max="99.9" step=".1" value="25" aria-label="Supply burned">
+<div class="facts" id="numbers"><div><small>Tokens left</small><b id="left"></b></div><div><small>Implied price</small><b id="price"></b></div><div><small id="gap-label">Gap to $1</small><b id="gap"></b></div></div>
+<div class="assume"><label for="valuation">Fixed valuation</label><div><span>$</span><input id="valuation" inputmode="decimal" value="250,000,000" maxlength="21"></div><button id="cross" class="plain">Find $1 point</button></div>
+<p id="model-msg" role="status">Illustration only. Change the valuation or drag the slider. A burn cannot guarantee a higher price.</p></div></div><aside class="billbox"><div class="banknote" id="note"></div><div class="serial"><span id="serial">1,000,000,000</span> <span>ORIGINAL SUPPLY</span></div></aside></section><section id="find" class="row"><div><h2>How far is your coin from $1?</h2><p>Compare a Solana token using its current supply and market price.</p></div>
+<div><form id="lookup" class="line"><input required maxlength="96" autocomplete="off" aria-label="Paste a Solana mint address" placeholder="Paste a Solana mint address" spellcheck="false"><button>Check coin</button></form><p class="status" role="status" id="lookup-status"></p><div class="quick">Try a reference coin <a href="./coin/?mint=4MXBHE2wsq96Yb8AWfTALkBnj61SrU69dKJQFNm5pump">Ladder</a> <a href="./coin/?mint=2ZUbDGJjArf54GXN1kNE5NYGSAmWNPezu6oFsFWbRdTT">Rung</a></div></div></section><section><div class="heading"><h2>Coins you follow</h2><a href="./coins/">View coins</a></div><div id="watch" aria-live="polite"></div></section><section><div class="heading"><h2>How it works</h2><a href="./rules/">Read the rules</a></div>
+<p class="sub">The proposed strategy for new coins. Mainnet execution is not active.</p>
+<ol class="steps">
+<li><b>Collect creator fees.</b><span>Trades generate fees in SOL. The proposed split sends 80% to the coin’s own reserve and 20% to the protocol reserve.</span></li>
+<li><b>Buy on the way down.</b><span>Each drawdown sets a budget for a buyback. A deeper drawdown unlocks a larger share of the remaining SOL.</span></li>
+<li><b>Burn on recovery.</b><span>When the price recovers, the plan retires tokens from the buyback wallet in stages. The remaining supply sets a new dollar target.</span></li>
+<li><b>Check the result.</b><span>Compare the supply before and after a burn. Holders keep the same number of tokens and own a larger fraction of the remaining supply.</span></li>
+</ol></section>
+<section class="row"><div><h2>Follow the evidence.</h2><p>Inspect real buys, burns and fee transfers from a separate Solana project.</p></div><div><a href="history/">Browse historical records</a><p>One Dollar has no official mint yet. Historical records are labeled by source.</p><a href="proof/">Verify a burn on Solana</a></div></section></main>
+<footer class="wrap"><span>The One Dollar Experiment</span><div><a href="./rules/">Method</a><a href="./proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
+<script type="module" src="./common.js?v=od1"></script>
+<script type="module" src="./lab.js?v=od1"></script>
+</body></html>
