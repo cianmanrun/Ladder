@@ -1,4 +1,4 @@
-import { setWindow, readSample, addSample, cachedPool } from './cap-chart.js?v=od6'
+import { setWindow, readSample, addSample, cachedPool } from './cap-chart.js?v=bo2'
 import { $, request, valid, rpc } from './common.js?v=od4'
 const mint = $('trading').dataset.mint
 const windows = {
@@ -71,9 +71,7 @@ function quote(n, first) {
   $('delta').textContent = first
     ? (n >= first ? '+' : '−') + Math.abs((n / first - 1) * 100).toFixed(2) + '%'
     : ''
-  $('progress').textContent = fmt(n * 100, 4) + '%'
-  $('shortcut').textContent = $('progress').textContent + ' of $1'
-  $('multiple').textContent = n >= 1 ? 'Reached' : fmt(1 / n, 4) + '×'
+  $('shortcut').textContent = fmt(n * 100, 4) + '% of $1'
 }
 function leave() {
   hover = -1
@@ -593,7 +591,7 @@ async function refresh(full = true) {
       if (sample || pair) quote(sample?.p ?? +pair.priceUsd)
       else {
         price = 0
-        for (const el of ['last-price', 'multiple', 'progress']) $(el).textContent = 'Unavailable'
+        $('last-price').textContent = 'Unavailable'
         for (const el of ['delta', 'shortcut']) $(el).textContent = ''
       }
     }
