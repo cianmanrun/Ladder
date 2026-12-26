@@ -1,4 +1,4 @@
-import { observation, limits, at, focusAxis, coverage, gapChange } from './capital.mjs?v=bo4'
+import { observation, limits, at, historyPoints, coverage, gapChange } from './capital.mjs?v=bo5'
 import { $, rpc, request, supplyInfo } from './common.js?v=od4'
 const mint = $('trading').dataset.mint
 const snapshots = new Map()
@@ -9,7 +9,7 @@ const ts = (t) => ymd(t).slice(5, 10).replace('-', '/') + ' ' + ymd(t).slice(11,
 const time = () => Math.floor(Date.now() / 1000)
 const box = $('gauge')
 let span = 86400,
-  mode = 'focus',
+  mode = 'log',
   coords = [],
   rows = [],
   focus = -1,
@@ -53,7 +53,14 @@ async function fetchRows(url) {
     render()
   } catch {}
 }
+let series = null,
+  history = null
+export function setPrices(key, prices, step, source) {
+  series = { key, prices, step, source }
+  render()
+}
 export function setWindow(key, seconds) {
+  if (series?.key !== key) series = null
   span = seconds
   $('cap-window').dataset.key = key.toUpperCase()
   render()
@@ -101,6 +108,20 @@ function details(i) {
   $('cap-slot').href = 'https://solscan.io/block/' + o.slot
   $('cap-slot').textContent = 'Slot ' + o.slot
 
+  if (o.anchor) {
+    $('cap-time').textContent = ts(o.t) + ' UTC · ' + (o.bound ? 'Lower bound' : 'Close')
+    $('cap-time').title =
+      o.source +
+      ' close $' +
+      o.p +
+      ' · ' +
+      (o.bound ? 'Minimum supply ' : 'Supply ') +
+      o.supply.toLocaleString('en-US') +
+      ' · Reference slot ' +
+      o.anchor
+    $('cap-slot').textContent = 'Source'
+    $('cap-slot').href = './burn-history.json'
+  }
   const change = gapChange(rows[0], o)
   const gap =
     o.actual === o.target
@@ -117,8 +138,8 @@ function details(i) {
         ? 'Gap unchanged'
         : (change > 0 ? 'Narrowed by ' : 'Widened by ') + usd(Math.abs(change))
   $('next-level').textContent = [
-    gap,
-    trend ? trend + (i ? ' since ' + durationLabel(rows[0].t, o.t) + ' UTC' : '') : '',
+    o.bound ? 'Lower bound · ' + gap : gap,
+    rows[0].bound ? '' : trend ? trend + (i ? ' since ' + durationLabel(rows[0].t, o.t) + ' UTC' : '') : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -144,8 +165,10 @@ function render() {
     h = box.clientHeight
   if (!w || !h) return
   const start = time() - span
-  const oldSlot = focus >= 0 ? rows[focus]?.slot : null
-  rows = [...snapshots.values()].filter((r) => r.t >= start).sort((a, b) => a.t - b.t || a.slot - b.slot)
+  const prior = rows[focus]
+  const observed = [...snapshots.values()].sort((a, b) => a.t - b.t || a.slot - b.slot)
+  const past = series ? historyPoints(observed, series.prices, series.step, series.source, history) : []
+  rows = [...observed, ...past].filter((r) => r.t >= start).sort((a, b) => a.t - b.t || a.slot - b.slot)
   const duration = rows.length > 1 ? rows.at(-1).t - rows[0].t : 0
   $('cap-window').textContent =
     rows.length > 1
@@ -170,19 +193,13 @@ function render() {
     top = 14,
     bottom = h - 28
   const log = mode === 'log'
-  const axis = mode === 'focus' ? focusAxis(rows, bottom - top) : null
-  const bounds = axis?.bounds ?? limits(rows, log)
-  const split = bounds.cut !== undefined
-  $('axis-note').textContent = split
-    ? '// marks a skipped range on the USD axis. Linear shows the full gap.'
-    : mode === 'focus'
-      ? 'Focus fits both lines to the observed USD range.'
-      : log
-        ? 'Log shows price ratios.'
-        : 'Linear shows both values from zero.'
+  const bounds = limits(rows, log)
+  const note = log ? 'Each tick is 10× the previous value.' : 'Equal USD intervals from zero.'
+  $('axis-note').textContent =
+    note + (rows[0].bound ? ' Earlier values are lower bounds based on confirmed burns.' : '')
   const t0 = rows[0].t
   coords = rows.map((r) => (duration === 0 ? right : left + ((right - left) * (r.t - t0)) / duration))
-  const y = (v) => bottom - (axis ? axis.offset(v) : at(v, bounds, log) * (bottom - top))
+  const y = (v) => bottom - at(v, bounds, log) * (bottom - top)
   const text = (x, y, label, anchor = 'end', size = 11, color = '#666', weight = 400) =>
     '<text x="' +
     x +
@@ -201,41 +218,16 @@ function render() {
     '</text>'
   const tickLabel = (v, label) => text(w - 1, v + 4, label)
   let svg = ''
-  if (split) {
-    const { min, max, cut, resume } = bounds
-    const upper = y(resume),
-      lower = y(cut),
-      mid = (upper + lower) / 2
-    const tick = (v) => '$' + v.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 6 })
-    for (const [lo, hi] of [
-      [min, cut],
-      [resume, max],
-    ]) {
-      const n = Math.max(1.5, Math.min(5, (y(lo) - y(hi)) / 45))
-      const raw = (hi - lo) / n
-      const factor = 10 ** Math.floor(Math.log10(raw))
-      const step = [1, 2, 2.5, 5, 10].map((v) => v * factor).find((v) => v >= raw) ?? raw
-      for (let k = Math.ceil(lo / step); k <= Math.floor(hi / step); k++) {
-        const v = k * step
-        if (v >= lo && v <= hi) svg += tickLabel(y(v), tick(v))
-      }
-    }
-    // Keep the break sign in the tick-label margin, outside the data rectangle.
-    svg += text(w - 1, mid + 4, '//', 'end', 12)
-  } else if (log) {
+  if (log) {
     const decades = Math.round(Math.log10(bounds.max / bounds.min))
-    const stride = Math.max(1, Math.ceil((26 * decades) / (bottom - top)))
-    for (let i = 0; i <= decades; i += stride) {
+    for (let i = 0; i <= decades; i++) {
       const v = bounds.max / 10 ** i
       svg += tickLabel(y(v), usd(v))
     }
   } else {
-    for (let i = 0; i <= 4; i++) {
-      const v = bounds.min + ((bounds.max - bounds.min) * i) / 4
-      svg += tickLabel(
-        y(v),
-        axis ? '$' + v.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 6 }) : usd(v),
-      )
+    for (let i = 0; i <= 5; i++) {
+      const v = (bounds.max * i) / 5
+      svg += tickLabel(y(v), usd(v))
     }
   }
   const dateLabel = (t) => {
@@ -250,6 +242,8 @@ function render() {
       x = left + (i * (right - left)) / 2
     svg += text(x, bottom + 20, stamp, ['start', 'middle', 'end'][i])
   }
+  const disconnected = (i) =>
+    !i || rows[i].t - rows[i - 1].t > Math.max(1800, rows[i].step || 0, rows[i - 1].step || 0)
   for (const key of ['target', 'actual']) {
     const color = key === 'target' ? '#ef5614' : '#0d0d0d'
     let d = '',
@@ -258,9 +252,9 @@ function render() {
       const v = y(r[key]),
         x = coords[i]
       r[key + 'Y'] = v
-      const cut = !i || r.t - rows[i - 1].t > 1800
-      d += (cut ? 'M' : 'L') + x.toFixed(4) + ' ' + v.toFixed(4)
-      const isolated = cut && (i === rows.length - 1 || rows[i + 1].t - r.t > 1800)
+      const cut = disconnected(i)
+      d += (cut ? 'M' : 'L') + x.toFixed(4) + ' ' + v.toFixed(7)
+      const isolated = cut && (i === rows.length - 1 || disconnected(i + 1))
       if (isolated) dots += '<circle cx="' + x + '" cy="' + v + '" fill="' + color + '" r="2.5"/>'
     })
     const attr = 'data-cap="' + key + '"'
@@ -278,7 +272,7 @@ function render() {
   }
   box.innerHTML =
     '<svg width="100%" height="100%" role="img" aria-label="Both capitalizations on a shared ' +
-    (split ? 'broken' : log ? 'logarithmic' : 'linear') +
+    (log ? 'logarithmic' : 'linear') +
     ' USD scale. ' +
     rows.length +
     ' observations." data-baseline="' +
@@ -288,7 +282,7 @@ function render() {
     '">' +
     svg +
     '<g id="cap-probe"></g></svg>'
-  focus = rows.findIndex((r) => r.slot === oldSlot)
+  focus = prior ? rows.findIndex((r) => r.slot === prior.slot && r.t === prior.t) : -1
   details(focus >= 0 ? focus : rows.length - 1)
 }
 function inspect(i) {
@@ -329,5 +323,18 @@ $('cap-mode').onclick = (e) => {
   render()
 }
 new ResizeObserver(render).observe(box)
+if ($('trading').dataset.history === 'true') {
+  request('./burn-history.json?mint=' + mint)
+    .then((h) => {
+      if (h.mint === mint) {
+        history = h
+        render()
+      }
+    })
+    .catch(() => {
+      history = null
+      render()
+    })
+}
 fetchRows('./observations.json?mint=' + mint)
 addSample(null)
