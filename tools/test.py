@@ -123,7 +123,9 @@ with sync_playwright() as pw:
             p.evaluate('window.scrollTo(0,0)')
             p.wait_for_timeout(120)
             assert p.evaluate('document.body.scrollWidth')<=w,(path,w)
-            assert p.evaluate('Array.from(document.images).every(i=>!i.src||i.naturalWidth>0)')
+            p.evaluate('Promise.allSettled(Array.from(document.images, i=>i.decode()))')
+            broken=p.evaluate('Array.from(document.images).filter(i=>i.src&&!i.naturalWidth).map(i=>i.src)')
+            assert not broken,(path,w,broken)
             if i<=7:p.screenshot(path=str(shots/f'{w}-{i}.png'),full_page=True)
         if w==1440:
             p.goto(base+'coins/')
