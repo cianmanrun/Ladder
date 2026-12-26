@@ -1,7 +1,7 @@
 import { $, abbr, link, valid } from './common.js?v=bo7'
 let w, busy=false, rejectRequest
 const msg=x=>$('send-status').textContent=x
-const module=()=>import('./wallet.js?v=bo9')
+const module=()=>import('./wallet.js?v=bo11')
 let storageKey='burnone.pending.v1'
 const pending=()=>JSON.parse(localStorage.getItem(storageKey)||'null')
 const txlink=sig=>link('https://solscan.io/tx/'+sig,'Check on Solscan')
@@ -9,8 +9,98 @@ function result(record){
   $('receipt').innerHTML=txlink(record.sig)+(record.mint ?
     ' · '+link('https://pump.fun/coin/'+record.mint,'Open on Pump.fun') : '')
 }
+let off, version=0, providerName='', selecting=false
+function detach(note){
+  const prev=w
+  w=null
+  version++
+  off?.()
+  off=null
+  rejectRequest?.()
+  if($('plan')){
+    $('plan-msg').textContent=note
+    if(!busy&&!pending())$('review').close()
+  }
+  msg(note)
+  update()
+  return prev
+}
+function chooseWallet(){
+  if(selecting||busy||w)return
+  const picker=$('wallet-picker'), buttons=$('wallet-options'), status=$('picker-status')
+  const guard=++version
+  selecting=true
+  buttons.replaceChildren()
+  status.textContent='Looking for installed wallets…'
+  picker.onclose=()=>{selecting=false;if(guard===version&&!w)version++}
+  $('dismiss-picker').onclick=()=>picker.close()
+  picker.showModal()
+  module().then(sdk=>{
+    if(guard!==version||!picker.open)return
+    const all=sdk.wallets()
+    status.textContent=all.size?'Connecting only shares your public address. No transaction or payment.':'No compatible wallet detected. Enable a Solana extension or open this page in your wallet browser.'
+    for(const [name,connect] of all){
+      const b=document.createElement('button')
+      b.type='button'
+      b.className='plain'
+      b.textContent=name
+      if(/^data:image\/(png|webp|jpeg|svg\+xml);/i.test(connect.icon||'')){
+        const img=new Image(25,25)
+        img.alt=''
+        img.src=connect.icon
+        img.onerror=()=>img.remove()
+        b.prepend(img)
+      }
+      b.onclick=async()=>{
+        const attempt=++version
+        picker.onclose=()=>{selecting=false;if(attempt===version&&!w)version++}
+        for(const el of buttons.children)el.disabled=true
+        status.textContent='Approve the connection in '+name+'.'
+        try{
+          const connected=await connect()
+          if(version!==attempt||!picker.open)return
+          const user=connected.user
+          const assertCurrent=()=>{
+            if(attempt!==version||!w||connected.current?.()===false)
+              throw Error('Wallet account changed. Reconnect before signing.')
+          }
+          w={...connected,sign:async tx=>{
+            assertCurrent()
+            const signed=await connected.sign(tx)
+            assertCurrent()
+            return signed
+          }}
+          providerName=name
+          off=connected.listen?.(()=>{if(attempt===version)detach('Wallet changed or disconnected. Connect again.')})
+          picker.close()
+          if($('plan'))$('plan-msg').textContent=''
+          msg('Connected · '+String(user))
+          update()
+        }catch(e){
+          if(version!==attempt)return
+          if(w)detach('Connection failed.')
+          status.textContent=/reject|denied|declin|cancel/i.test(e.message)?'Connection canceled. Choose a wallet to retry.':(e.message||'Could not connect. Try again.').slice(0,180)
+        }finally{for(const el of buttons.children)el.disabled=false}
+      }
+      buttons.append(b)
+    }
+  }).catch(()=>{status.textContent='Could not load wallet support. Close and try again.'})
+}
+function toggleWallet(){
+  if(busy)return
+  if(!w)return chooseWallet()
+  const prev=detach('Wallet disconnected.')
+  Promise.resolve().then(()=>prev.close()).catch(()=>msg('Disconnected locally. Check your wallet’s site permissions.'))
+}
 function update(){
   const p=pending()
+  if($('plan')){
+    $('active-wallet').hidden=!w
+    $('wallet-address').textContent=w?String(w.user):''
+    $('wallet-provider').textContent=w?providerName+' · Solana mainnet':''
+    $('launch-primary').textContent=p?'Check pending transaction':w?'Review launch':'Connect wallet'
+    $('disconnect').disabled=busy
+  }
   $('connect').disabled=busy
   $('connect').textContent=w?'Disconnect '+abbr(String(w.user)):'Connect wallet'
   $('execute').disabled=busy || (!w && !p)
@@ -65,30 +155,8 @@ export function session(action){
     update()
   }
   dialog.oncancel=e=>{if(busy){e.preventDefault(); rejectRequest?.()}}
-  $('connect').onclick=async()=>{
-    $('connect').disabled=true
-    try{
-      if(w){await w.close(); w=null;msg('Wallet disconnected.');return}
-      msg('Looking for Solana wallets…')
-      const all=(await module()).wallets()
-      $('wallets').replaceChildren()
-      if(!all.size) {msg('No compatible wallet detected. Enable a Solana extension or open this page in its browser.');return}
-      msg('Choose a Solana wallet.')
-      for(const [name,connect] of all){
-        const b=document.createElement('button')
-        b.textContent=name
-        b.className='plain'
-        b.onclick=async()=>{
-          $('wallets').replaceChildren()
-          busy=true; update()
-          try { w=await connect(); msg('Connected · '+String(w.user)) }
-          catch(e){ error(e) }
-          finally{busy=false;update()}
-        }
-        $('wallets').append(b)
-      }
-    } catch(e){error(e)} finally{update()}
-  }
+  $('connect').onclick=toggleWallet
+  if($('plan'))$('disconnect').onclick=toggleWallet
   $('execute').onclick=async()=>{
     busy=true;update();$('back').disabled=true
     try{
@@ -110,4 +178,10 @@ export function session(action){
   }
   $('back').onclick=()=>dialog.close()
   if(pending()){msg('Check your previous signature before submitting again.');dialog.showModal()}
+
+  return {ready(){
+    if(pending()){$('review').showModal();return false}
+    if(!w){chooseWallet();return false}
+    return !busy
+  },address:()=>String(w?.user||'')}
 }

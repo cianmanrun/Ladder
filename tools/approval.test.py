@@ -50,8 +50,8 @@ with sync_playwright() as pw:
  p.fill('#first','0.01')
  p.fill('#reserve',reserve)
  p.click('#plan>button')
- p.click('#connect')
- p.click('#wallets button')
+ p.click('#wallet-options button')
+ p.click('#launch-primary')
  p.click('#execute')
  try:
     p.wait_for_selector('#approve:visible',timeout=27000)

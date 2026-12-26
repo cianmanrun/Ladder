@@ -20,23 +20,24 @@ def page(path,title,body,active='',module=''):
     write(path+'index.html',f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob: https://arweave.net https://*.arweave.net; connect-src 'self' https://arweave.net https://*.arweave.net wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>{html.escape(title)}{' · BurnOne' if path else ''}</title>
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo10"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo11"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
 <button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">{body.replace('@/',p)}</main>
+{picker if 'id="connect"' in body else ''}
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="{p}common.js?v=bo7"></script>
 <script type="module" src="{p}official.js?v=bo7"></script>
-{f'<script type="module" src="{p}{module}.js?v=bo10"></script>' if module else ''}
+{f'<script type="module" src="{p}{module}.js?v=bo11"></script>' if module else ''}
 {f'<script type="module" src="{p}activity.js?v=bo10"></script>' if 'id="ledger"' in body else ''}
-{f'<script type="module" src="{p}registry.js?v=bo9"></script>' if 'data-protocol=' in body else ''}
+{f'<script type="module" src="{p}registry.js?v=bo11"></script>' if 'data-protocol=' in body else ''}
 </body></html>""")
 
 def form(name,placeholder,button):
@@ -53,6 +54,8 @@ def launch_list(home=False):
             or not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{64,88}',sig)
             or not isinstance(slot,int) or slot<=0 or addr in seen):
             raise ValueError("Invalid, duplicate launch")
+        if not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,44}',item['reserve']) or not (root/'site/img/launches'/f'{addr}.jpg').is_file():
+            raise ValueError('Missing launch reserve or artwork')
         seen.add(addr)
         name=html.escape(item['name'])
         symbol=html.escape(item['symbol'])
@@ -64,8 +67,10 @@ def launch_list(home=False):
         body='<table><thead><tr><th>Project</th><th>Symbol</th><th>Mint</th><th>Launch slot</th></tr></thead><tbody>'+''.join(rows[:6] if home else rows)+'</tbody></table>'
     body='<p>Checking finalized launches…</p>' if not rows else body
     if home: action='<a href="@/coins/">View all coins</a>'
-    return f'<section id="launches" data-protocol="{asset["reserveWallet"]}"><div class="heading"><h2>{heading}</h2>{action}</div><div id="launch-records">{body}</div><p id="registry-status" role="status"></p></section>'
-approval="""<div id="wallets" class="linkbar"></div><p id="send-status" role="status"></p><div id="receipt" class="linkbar"></div><button id="release" hidden class="text">Clear expired local receipt</button>
+    records=html.escape(json.dumps(launches,separators=(',',':')))
+    return f'<section id="launches" data-records="{records}" data-protocol="{asset["reserveWallet"]}"><div class="heading"><h2>{heading}</h2>{action}</div><div id="launch-records">{body}</div><p id="registry-status" role="status"></p></section>'
+picker="""<dialog id="wallet-picker" aria-labelledby="wallet-heading"><h2 id="wallet-heading">Connect wallet</h2><p id="picker-status" role="status"></p><div id="wallet-options"></div><button id="dismiss-picker" class="text">Cancel</button></dialog>"""
+approval="""<p id="send-status" role="status"></p><div id="receipt" class="linkbar"></div><button id="release" hidden class="text">Clear expired local receipt</button>
 <div class="linkbar"><button id="connect">Connect wallet</button><button id="execute" disabled>Publish &amp; prepare launch</button>
 <button id="approve" hidden>Review in wallet</button><button id="cancel" hidden class="plain">Stop</button>
 <button id="back" class="plain">Close</button></div>"""
@@ -159,7 +164,8 @@ page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a
 <label>Coin reserve wallet<input id="reserve" autocomplete="off" spellcheck="false" maxlength="44" placeholder="Separate Solana public address"></label>
 <p class="sub">Use a separate wallet you control. It receives the 0.01 SOL deposit and 80% of distributed creator rewards. The split cannot be edited after launch. Never enter a private key.</p>
 <div class="bill"><div>Coin reserve <strong>0.01 SOL</strong></div><div>Your first buy <strong id="buy">0 SOL</strong></div><div>Total before network and creation fees <strong id="cost">0.01 SOL</strong></div></div>
-<button type="submit">Review launch</button><p id="plan-msg" role="status"></p></form>
+<div id="active-wallet" hidden><div><small id="wallet-provider"></small><span id="wallet-address"></span></div><button type="button" id="disconnect" class="text">Disconnect</button></div>
+<button type="submit" id="launch-primary">Connect wallet</button><p id="plan-msg" role="status"></p></form>
 <p class="sub">Publishing sends your artwork and metadata to Arweave permanently. Wallet approval is required for transactions. A new address table costs additional rent even if you cancel the launch. Allow about 0.04 SOL plus your first buy. Review the exact simulation in your wallet.</p></div>"""+preview+"""</section>
 <section><h2>Where creator fees go</h2><div class="split"><div>80%</div><div>20%</div></div><div class="two"><div><b>Coin reserve</b><p>The owner runs a separate <a href="https://github.com/cianmanrun/Ladder/blob/main/OPERATOR.md" rel="noopener" target="_blank">reserve operator</a>. Fee distribution can also be triggered on the coin page.</p></div><div><b>Protocol reserve</b><p>The BurnOne reserve receives the other 20%. There is no separate creator payout.</p></div></div></section>"""+guide+"""
 <dialog id="review"><h2>Review launch</h2><div id="review-data"></div>

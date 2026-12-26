@@ -19,15 +19,28 @@ export function wallets() {
       return {user:new PublicKey(account.publicKey), sign:async tx=>{
         const [result]=await sign.signTransaction({transaction:tx.serialize(),account,chain:'solana:mainnet'})
         return VersionedTransaction.deserialize(result.signedTransaction)
-      }, close:()=>w.features['standard:disconnect']?.disconnect()}
+      }, current:()=>w.accounts.some(a=>a.address===account.address),
+        listen:fn=>w.features['standard:events']?.on('change',change=>{
+          if(change.accounts && change.accounts[0]?.address!==account.address)fn()
+        }), close:()=>w.features['standard:disconnect']?.disconnect()}
     })
+    list.get(w.name).icon=w.icon
   }
   for(const [name,w] of [['Phantom',window.phantom?.solana],['Solflare',window.solflare],
     ['Backpack',window.backpack],['OKX Wallet',window.okxwallet?.solana],['Injected wallet',window.solana]]) {
     if(!w?.connect || !w.signTransaction || list.has(name) || (name==='Injected wallet' && list.size)) continue
     list.set(name,async()=>{
       const a=await w.connect()
-      return {user:new PublicKey(a?.publicKey || w.publicKey),sign:tx=>w.signTransaction(tx),close:()=>w.disconnect?.()}
+      const user=new PublicKey(a?.publicKey || w.publicKey)
+      return {user,sign:tx=>w.signTransaction(tx),close:()=>w.disconnect?.(),
+        current:()=>w.publicKey==null||String(w.publicKey)===String(user),
+        listen:fn=>{
+          const changed=key=>{if(String(key)!==String(user))fn()}
+          w.on?.('accountChanged',changed)
+          w.on?.('disconnect',fn)
+          return ()=>{const remove=w.off||w.removeListener;remove?.call(w,'accountChanged',changed);remove?.call(w,'disconnect',fn)}
+        }}
+
     })
   }
   return list
