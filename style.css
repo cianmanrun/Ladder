@@ -1899,3 +1899,38 @@ dialog::backdrop {
     margin-top: 30px;
   }
 }
+
+#ledger .ledger-head, #ledger .reserve, #pager, #filters {
+  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+}
+#ledger .ledger-head { justify-content: space-between; }
+#ledger .reserve { color: var(--dim); font-size: 15px; gap: 8px; }
+#ledger .reserve strong { color: var(--ink); font-weight: 550; }
+#ledger .reserve a { font-family: monospace; font-size: 14px; }
+#ledger #sync { font-size: 14px; margin: 17px 0; }
+#ledger #entries { overflow-wrap: anywhere; }
+#entries:empty { display: none; }
+#entries .entry {
+  display: grid; grid-template-columns: 1fr 2fr 1fr 1fr;
+  padding: 14px 0; gap: 12px; border-top: 1px solid var(--line);
+  font-size: 15px; align-items: baseline;
+}
+.entry b { font-weight: 560; }
+.entry .burn { color: #bb410c; }
+.entry time, .entry small { color: var(--dim); font-size: 13px; }
+.entry small { display: block; }
+.entry div:last-child { text-align: right; }
+.entry a + a { margin-left: 12px; }
+#pager { justify-content: center; margin: 18px 0; font-size: 14px; }
+#ledger button { color: var(--ink); background: white; padding: 5px 13px; border: 1px solid var(--line); border-radius: 24px; font-size: 14px; cursor: pointer; }
+#ledger button[aria-pressed=true] { background: var(--ink); color: white; }
+#ledger button:disabled { color: var(--dim); cursor: default; }
+#ledger button:not(:disabled):hover { border-color: var(--ink); }
+@media (max-width: 720px) {
+  #entries .entry { grid-template-columns: 1fr 1.5fr; gap: 5px; font-size: 14px; }
+  #entries .entry div:nth-child(2) { text-align: right; }
+  #ledger .facts { grid-template-columns: 1fr; gap: 10px; }
+  #ledger .facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  #ledger .facts b { font-size: 17px; text-align: right; }
+  #ledger .facts small { flex-shrink: 0; }
+}

@@ -1,0 +1,184 @@
+import { $, rpc, valid, esc, root, link, abbr } from './common.js?v=bo7'
+import { onToken } from './official.js?v=bo7'
+import { receipts, formatUnits } from './ledger.mjs?v=bo8'
+
+const wallet = $('ledger').dataset.wallet, size = Number($('ledger').dataset.size)
+const commitment = 'finalized'
+let run, page = 0, filter = 'All', socket, reconnect, timer, busy = false, again = false
+let lastSlot = -1, lastBalance = ''
+
+function entry(r) {
+  const date = Number.isSafeInteger(r.t) ? new Date(r.t*1000).toISOString().slice(0,19).replace('T',' ') + ' UTC' : 'Slot ' + r.slot
+  const proof = r.kind === 'Burn' ? '<a href="' + root + 'proof/?sig=' + r.sig + '">Verify</a>' : ''
+  const cost = r.paid ? '<small>' + formatUnits(r.paid,9) + ' SOL</small>' : ''
+  return '<div class="entry"><b class="' + r.kind.toLowerCase() + '">' + r.kind +
+    '</b><div>' + formatUnits(r.units,r.decimals) + ' $BURNONE' + cost + '</div><time>' + esc(date) +
+    '</time><div>' + proof + link('https://solscan.io/tx/'+r.sig,abbr(r.sig)) + '</div></div>'
+}
+
+function render(s) {
+  if (!s || s !== run) return
+  const rows = s.rows.filter(r => filter === 'All' || r.kind === filter)
+  const pages = Math.max(1,Math.ceil(rows.length/size))
+  page = Math.max(0,Math.min(page,pages-1))
+  const pager = $('pager')
+  pager.hidden = !$('filters') || pages <= 1
+  pager.firstElementChild.disabled = !page
+  pager.lastElementChild.disabled = page >= pages-1
+  pager.children[1].textContent = (page+1) + ' / ' + pages
+  if ($('filters')) {
+    $('filters').hidden = !s.rows.length
+    for (const b of $('filters').children) b.setAttribute('aria-pressed',String(b.textContent === filter))
+  }
+  const partial = s.older || s.pending.size
+  const totals = $('totals')
+  totals.hidden = !s.ready || Boolean(partial && !s.rows.length)
+  if (!totals.hidden) {
+    const decimals = s.rows[0]?.decimals ?? 0
+    const sum = kind => s.rows.reduce((n,r) => n+(kind === 'SOL' ? r.paid : r.kind === kind ? r.units : 0n),0n)
+    totals.innerHTML = [['SOL spent',formatUnits(sum('SOL'),9)],
+      ['$BURNONE bought',formatUnits(sum('Buyback'),decimals)],
+      ['$BURNONE burned',formatUnits(sum('Burn'),decimals)]].map(([label,value])=>'<div><small>'+label+'</small><b>'+value+'</b></div>').join('')
+  }
+  const list = $('entries')
+  const content = rows.slice(page*size,(page+1)*size).map(entry).join('')
+  if (content !== s.html) { list.innerHTML = content; s.html = content }
+  $('sync').textContent = s.failed ? 'Connection interrupted. Retrying… Figures may be incomplete.' :
+    !s.ready ? 'Reading finalized transactions…' :
+    partial ? 'Verifying history · partial totals' :
+    (rows.length ? 'Finalized on Solana' : filter === 'All' ? 'No verified buybacks or burns yet' : 'No matching entries') +
+    ' · Checked ' + s.time + ' UTC'
+}
+$('pager').firstElementChild.onclick = () => { page--; render(run) }
+$('pager').lastElementChild.onclick = () => { page++; render(run) }
+$('filters')?.addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return
+  filter = e.target.textContent
+  page = 0
+  render(run)
+})
+
+async function balance() {
+  try {
+    const {context,value} = await rpc('getBalance',[wallet,{commitment}])
+    if (context.slot < lastSlot) return
+    lastSlot = context.slot
+    lastBalance = formatUnits(BigInt(value),9) + ' SOL'
+    $('balance').textContent = lastBalance
+    $('balance').title = 'Finalized · Slot ' + lastSlot
+  } catch { $('balance').textContent = lastBalance ? lastBalance + ' (last read)' : 'Retrying…' }
+}
+
+async function scan(s) {
+  // Always check the head, even while older pages or failed receipts are outstanding.
+  const batch = 100
+  const read = opts => rpc('getSignaturesForAddress',[wallet,{commitment,limit:batch,...opts}])
+  function collect(items) {
+    for (const {signature,err} of items) {
+      if (err === null && valid(signature,64) && !s.seen.has(signature)) {
+        s.pending.add(signature)
+        s.seen.add(signature)
+      }
+    }
+  }
+  try {
+    let items = await read(s.head ? {until:s.head} : {})
+    if (s !== run) return
+    const head = items[0]?.signature
+    const newest = items.map(i => i.signature)
+    collect(items)
+    if (s.head) {
+      while (items.length === batch) {
+        items = await read({before:items.at(-1).signature,until:s.head})
+        if (s !== run) return
+        collect(items)
+      }
+    } else if (items.length === batch) s.older = items.at(-1).signature
+    if (head) s.head = head
+    if (s.older && s.pending.size < 8) {
+      items = await read({before:s.older})
+      if (s !== run) return
+      collect(items)
+      s.older = items.length === batch ? items.at(-1).signature : null
+    }
+    s.ready = true
+    s.failed = false
+    s.time = new Date().toISOString().slice(11,19)
+    const queue = [...new Set([...newest.filter(sig=>s.pending.has(sig)),...s.pending])].slice(0,6)
+    let changed = false
+    async function worker() {
+      while (queue.length && s === run) {
+        const sig = queue.shift()
+        try {
+          const tx = await rpc('getTransaction',[sig,{commitment,encoding:'jsonParsed',maxSupportedTransactionVersion:0}])
+          if (s !== run) return
+          if (tx?.transaction?.signatures[0] !== sig || !tx.meta) throw Error('Missing receipt')
+          const events = receipts(tx,sig,wallet,s.mint)
+          s.pending.delete(sig)
+          if (events.length) { changed = true; s.rows.push(...events) }
+        } catch {
+          s.pending.delete(sig)
+          s.pending.add(sig)
+          s.failed = true
+        }
+      }
+    }
+    await Promise.all([worker(),worker()])
+    if (s !== run) return
+    if (changed) {
+      s.rows.sort((a,b) => b.slot-a.slot || a.sig.localeCompare(b.sig))
+      window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint:s.mint,rows:s.rows}}))
+    }
+  } catch { s.failed = true }
+  render(s)
+}
+
+async function refresh() {
+  clearTimeout(timer)
+  if (document.hidden) return
+  if (busy) { again = true; return }
+  busy = true
+  try { await Promise.all([balance(),run && scan(run)]) }
+  finally {
+    busy = false
+    const delay = again ? 150 : run && !run.failed && (run.pending.size || run.older) ? 1200 : 6000
+    again = false
+    if (!document.hidden) timer = setTimeout(refresh,delay)
+  }
+}
+function subscribe() {
+  if (socket || document.hidden || !navigator.onLine) return
+  try {
+    socket = new WebSocket('wss://api.mainnet-beta.solana.com')
+    socket.onopen = () => socket.send(JSON.stringify({jsonrpc:'2.0', id:1, method:'logsSubscribe',
+      params:[{mentions:[wallet]},{commitment}]}))
+    socket.onmessage = e => {
+      const msg = JSON.parse(e.data)
+      if (msg.method === 'logsNotification') refresh()
+      if (msg.error) socket.close()
+    }
+    socket.onclose = () => { socket = null; reconnect = setTimeout(subscribe,30000) }
+  } catch { /* Public HTTPS polling stays active without WebSockets. */ }
+}
+function resume() {
+  clearTimeout(timer)
+  clearTimeout(reconnect)
+  if (document.hidden) { socket?.close(); return }
+  subscribe()
+  refresh()
+}
+document.addEventListener('visibilitychange',resume)
+window.addEventListener('online',resume)
+window.addEventListener('pageshow',e=>{ if (e.persisted) resume() })
+onToken(mint => {
+  page = 0
+  filter = 'All'
+  run = mint ? {mint,rows:[],seen:new Set(),pending:new Set()} : null
+  for (const id of ['totals','pager','filters']) if ($(id)) $(id).hidden = true
+  $('entries').replaceChildren()
+  $('totals').replaceChildren()
+  $('sync').textContent = mint ? 'Reading finalized transactions…' :
+    'Waiting for the official $BURNONE mint. Only finalized reserve buybacks and burns will appear here.'
+  if (mint) refresh()
+})
+resume()
