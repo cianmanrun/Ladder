@@ -14,6 +14,10 @@ The homepage tracks the test mint specified in tools/build.py. USD candles come 
 
 Live requests go directly from the browser to public data services. Network errors and limits can make individual readings unavailable. No private keys are required.
 
+## Launch directory
+
+Only add a launch to tools/launches.json after independently confirming the successful project issuance, mint, transaction signature and finalized slot. Each entry has name, symbol, mint, signature and slot fields. This is a publisher-maintained list. The homepage shows the six newest launches. Coins includes the full directory and a separate private watchlist. A build rejects duplicate mints and the configured test market.
+
 ## Run and verify
 
 Use Python 3.11+ and Node 20+. The generated site is checked in and has no runtime package installation.

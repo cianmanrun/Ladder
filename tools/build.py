@@ -1,6 +1,6 @@
 """Build the static One Dollar site."""
 from pathlib import Path
-import html
+import html, json, re
 root=Path(__file__).resolve().parents[1]
 site=root/'site'
 def write(name,data):
@@ -21,21 +21,40 @@ def page(path,title,body,active='',module=''):
 <meta name="description" content="The One Dollar Experiment. Explore how token supply changes the valuation at $1, compare Solana tokens and check burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=od2"></head>
+<link rel="stylesheet" href="{p}style.css?v=od3"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">One Dollar</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><a class="ca sampled" title="Test CA · {mint}" href="https://solscan.io/token/{mint}" target="_blank" rel="noopener"><span>Test CA</span><b>{mint[:4]}…{mint[-4:]}</b></a>
 <a class="primary" href="{p}#find">Check a coin</a><button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">{body.replace('@/',p)}</main>
 <footer class="wrap"><span>The One Dollar Experiment</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
-<script type="module" src="{p}common.js?v=od2"></script>
-{f'<script type="module" src="{p}{module}.js?v=od2"></script>' if module else ''}
+<script type="module" src="{p}common.js?v=od3"></script>
+{f'<script type="module" src="{p}{module}.js?v=od3"></script>' if module else ''}
 </body></html>""")
 
 def form(name,placeholder,button):
     return f'<form id="{name}" class="line"><input required maxlength="96" autocomplete="off" aria-label="{placeholder}" placeholder="{placeholder}" spellcheck="false"><button>{button}</button></form><p class="status" role="status" id="{name}-status"></p>'
 finder=f"""<section id="find" class="row"><div><h2>How far is your coin from $1?</h2><p>Compare a Solana token using its current supply and market price.</p></div>
 <div>{form('lookup','Paste a Solana mint address','Check coin')}<div class="quick">Use the token’s Solana mint address, not a pool or wallet address.</div></div></section>"""
-watch="""<section><div class="heading"><h2>Coins you follow</h2><a href="@/coins/">View coins</a></div><div id="watch" aria-live="polite"></div></section>"""
+def launch_list(home=False):
+    launches=json.loads((root/'tools/launches.json').read_bytes())
+    seen=set()
+    rows=[]
+    for item in sorted(launches,key=lambda i:i["slot"],reverse=True):
+        addr, sig, slot=item["mint"],item["signature"],item["slot"]
+        if (not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,44}',addr)
+            or not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{64,88}',sig)
+            or not isinstance(slot,int) or slot<=0 or addr in seen or addr==mint):
+            raise ValueError("Invalid, duplicate or test launch")
+        seen.add(addr)
+        name=html.escape(item['name'])
+        symbol=html.escape(item['symbol'])
+        rows.append(f'<tr><td data-label="Project"><a href="@/coin/?mint={addr}">{name}</a></td><td data-label="Symbol">${symbol}</td><td data-label="Mint"><a href="https://solscan.io/token/{addr}">{addr[:5]}…{addr[-5:]}</a></td><td data-label="Launch slot"><a href="https://solscan.io/tx/{sig}">{slot:,}</a></td></tr>')
+    heading='Launched on One Dollar' if home else 'Project launches'
+    action='<a href="@/coins/">View all coins</a>' if home and rows else '<a href="@/launch/">Launch a coin</a>'
+    body='<p>No coins have launched through One Dollar yet.</p>'
+    if rows:
+        body='<table><thead><tr><th>Project</th><th>Symbol</th><th>Mint</th><th>Launch slot</th></tr></thead><tbody>'+''.join(rows[:6] if home else rows)+'</tbody></table>'
+    return f'<section id="launches"><div class="heading"><h2>{heading}</h2>{action}</div>{body}</section>'
 guide="""<section><div class="heading"><h2>How it works</h2><a href="@/rules/">Read the rules</a></div>
 <p class="sub">The proposed strategy for new coins. Mainnet execution is not active.</p>
 <ol class="steps">
@@ -57,13 +76,12 @@ page('','The One Dollar Experiment',"""
 <section class="hero tracking"><div class="left">
 <h1>Can a coin burn<br>its way to <em>$1?</em></h1>
 <p class="intro">One billion tokens. One dollar each. What if creator fees funded buybacks during dips and those tokens were burned on recovery?</p>
-<div class="linkbar"><a href="launch/">Plan a launch</a><a href="coins/">Explore coins</a><a href="rules/">How it works</a></div>
-"""+market+finder+watch+guide+"""
+<div class="linkbar"><a href="launch/">Launch a coin</a><a href="coins/">Explore coins</a><a href="rules/">How it works</a></div>
+"""+market+launch_list(True)+finder+guide+"""
 <section class="row"><div><h2>Check a burn.</h2><p>A transfer and a burn are different. Verify the mint, amount and authority in a finalized Solana transaction.</p></div><div><a href="proof/">Verify a burn on Solana</a><p>Only a successful burn reduces supply. A burn alone cannot prove a price change.</p><a href="history/">View project activity</a></div></section>""",module="market")
-page('coins/','Coins',"""<section class="lead"><h1>Coins</h1><p>Compare what one dollar per token would mean for different supplies.</p></section>"""+finder+"""
+page('coins/','Coins',"""<section class="lead"><h1>Coins</h1><p>Browse coins launched through One Dollar or check a Solana mint.</p></section>"""+launch_list()+finder+"""
 <section><div class="heading"><h2>Your watchlist</h2><div class="tabs" id="sort"><button data-by="price" aria-pressed="true">Price</button><button data-by="value">Valuation</button><button data-by="supply">Supply</button></div></div>
 <p>Saved only in this browser. Add a coin from its comparison page.</p><div id="watch"></div></section>
-<section class="row"><div><h2>Protocol launches</h2><p>No tokens have been issued through One Dollar.</p></div><div><a href="@/launch/">Prepare a coin</a><p>Review the proposed rules and export a launch plan.</p></div></section>
 """,'Coins')
 page('coin/','Coin comparison',"""<section class="lead"><a href="@/coins/">All coins</a><h1 id="title">Coin comparison</h1><p class="hash" id="address"></p><div class="linkbar" id="tools"></div></section>
 <section id="current"><h2>One dollar per token</h2><div id="result" role="status">Reading supply and price…</div></section>
@@ -81,7 +99,7 @@ page("rules/","Rules","""<section class="lead"><h1>What changes at $1?</h1><p>A 
 <p class="sub">The orange line tracks the valuation at $1. The black line holds the valuation you enter constant. If they cross, the implied price is $1. This is a mathematical scenario, not a forecast.</p>
 <ol class="steps"><li><b>Start with 1 billion.</b><span>At a fixed $250 million valuation, one token is worth $0.25.</span></li>
 <li><b>Retire half.</b><span>With 500 million tokens left, that same valuation implies $0.50 per token.</span></li>
-<li><b>Retire three quarters.</b><span>With 250 million left, a $250 million valuation implies $1. The market can also reprice the token downward.</span></li></ol>"""+lab+"""</section>"""+guide.replace('<a href="@/rules/">Read the rules</a>','<a href="@/launch/">Plan a launch</a>')+"""
+<li><b>Retire three quarters.</b><span>With 250 million left, a $250 million valuation implies $1. The market can also reprice the token downward.</span></li></ol>"""+lab+"""</section>"""+guide.replace('<a href="@/rules/">Read the rules</a>','<a href="@/launch/">Launch a coin</a>')+"""
 <section><h2>Follow one SOL.</h2><p class="sub">Try a creator fee amount to see how the proposed budget changes across four dips. This calculation assumes no deposits between dips and excludes network fees.</p>
 <div class="line"><input id="budget" aria-label="Creator fees in SOL" inputmode="decimal" value="1" maxlength="18"><button id="budget-reset">Reset to 1 SOL</button></div><div id="fee-model" aria-live="polite"></div>
 </section>

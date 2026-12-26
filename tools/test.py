@@ -34,13 +34,15 @@ with sync_playwright() as pw:
         for i,path in enumerate(paths):
             print('Testing',w,i,flush=True)
             r=p.goto(base+path,wait_until="load",timeout=24000)
-            assert r.status==200
+            assert r.status==200,(path,r.status)
             loc=p.locator
             text=lambda sel:loc(sel).first.inner_text()
             click=lambda sel:loc(sel).first.click()
             def wait(sel): loc(sel).first.wait_for(timeout=25000)
             if i==0:
-                assert loc('#plot, #note').count()==0
+                assert loc('#plot, #note, #watch').count()==0
+                assert text('.linkbar a')=='Launch a coin'
+                assert 'Launched on One Dollar' in text('#launches')
                 wait('#trace svg')
                 wait('#gauge svg')
                 assert loc('#trading').get_attribute('data-mint') in loc('.sampled').get_attribute('href')
@@ -84,7 +86,7 @@ with sync_playwright() as pw:
                 assert draft['firstBuyLamports']==120000000 and draft['status']=='draft'
                 click('#back')
             elif i==2:
-                assert 'No tokens have been issued' in text('main')
+                assert loc('#launches').count()==1
                 assert loc('#references').count()==0
             elif i==3:
                 assert 'No transactions yet' in text('main')
@@ -130,6 +132,11 @@ with sync_playwright() as pw:
             assert not broken,(path,w,broken)
             if i<=7:p.screenshot(path=str(shots/f'{w}-{i}.png'),full_page=True)
         if w==1440:
+            p.goto(base+'coins/')
+            wait('#watch tbody tr')
+            p.goto(base)
+            assert loc('#watch').count()==0
+            assert market.mint not in loc('#launches').inner_html()
             p.goto(base+'coins/')
             wait('#watch tbody tr')
             click('#watch a');wait('#save');click('#save')

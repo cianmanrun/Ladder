@@ -1,5 +1,5 @@
 import { coinAccount } from './ata.js'
-import { supplyInfo, $, valid, abbr, link, coin, root, saved, rpc, facts, esc } from './common.js?v=od2'
+import { supplyInfo, $, valid, abbr, link, coin, root, saved, rpc, facts, esc } from './common.js?v=od3'
 import { usd, short, full } from './model.mjs'
 const mint = new URLSearchParams(location.search).get('mint')
 async function requestOwner(owner, mint) {
