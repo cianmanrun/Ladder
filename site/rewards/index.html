@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob: https://arweave.net https://*.arweave.net; connect-src 'self' https://arweave.net https://*.arweave.net wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Creator rewards · BurnOne</title>
+<meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
+<link rel="stylesheet" href="../style.css?v=bo17"></head>
+<body data-root="../"><header class="top wrap"><a class="logo" href="../"><img src="../img/mark.svg" alt="" width="32" height="32">BurnOne</a>
+<nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../rewards/" aria-current="page">Rewards</a><a href="../history/">Activity</a><a href="../proof/">Proof</a><a href="../rules/">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
+<div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
+<button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
+<main class="wrap"><section id="reward-console" class="reward-hero">
+<div><h1>Creator <em>rewards.</em></h1>
+<p class="intro">Check a BurnOne launch and follow its SOL reward from selection to payment.</p>
+<div class="linkbar"><a href="../launch/">Launch a coin</a><a href="#payouts">Payment records</a></div></div>
+<aside><small>Reward round</small><strong id="round-status">Checking…</strong>
+<p id="reward-terms">Reading the published rules.</p><div id="sponsor"></div></aside>
+</section>
+<section class="r-inspect">
+<div class="heading"><h2>Check a launch</h2><span class="r-meta">Solana mainnet · Read only</span></div>
+<form class="line" id="lookup-reward"><input id="r-input" required aria-label="Mint or launch transaction" spellcheck="false" autocomplete="off" maxlength="180" placeholder="Mint or launch transaction"><button>Check launch</button></form>
+<div class="r-examples" id="examples" data-records="[
+  {
+    &quot;name&quot;: &quot;Mosskip&quot;,
+    &quot;symbol&quot;: &quot;MOSSKIP&quot;,
+    &quot;mint&quot;: &quot;EwEJHBzCSfFW55stG4i1amcuPLk9D8K2jCu66sNfZfqd&quot;,
+    &quot;reserve&quot;: &quot;2RdGTz4hbQmpY1ybtRKikvGZPVaRLeFN8sYEnkw4d285&quot;,
+    &quot;signature&quot;: &quot;3KBcNwv2y34J3V3btVZ7x3g1pF4FkjXsp1GMjL1cVWwBvwKNjbwAp4zp7WskJArkHDotQ33D85jRTvZpsVqbJxoX&quot;,
+    &quot;slot&quot;: 486324516,
+    &quot;time&quot;: 1798315671,
+    &quot;uri&quot;: &quot;https://arweave.net/INOBkr6_mLzcIYzWdCuo6qvkV_1ENIAlfv17GB-pBPs&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Loafowl&quot;,
+    &quot;symbol&quot;: &quot;LOAFOWL&quot;,
+    &quot;mint&quot;: &quot;FPxuP3rUoMxzC5N3btjJc2mxYMKMPGtpdJnY9aRzbQ8j&quot;,
+    &quot;reserve&quot;: &quot;6aWRFg78PzofdUqxY3vNZZtiv4xADRrAyTcwBGbEDDr6&quot;,
+    &quot;signature&quot;: &quot;2KUjEAcVS9KL8ub1prPUZEmFY7LirQSSkCzFCwrF3JhreycgGv4pe6rDNNNnBjxsq6DUvVedqfZbUzCsUhvM2piT&quot;,
+    &quot;slot&quot;: 486324540,
+    &quot;time&quot;: 1798315676,
+    &quot;uri&quot;: &quot;https://arweave.net/5Yh0up9iXeX1fXThLqdHsZxmQxMS-fnwTHY7Z-Hbee0&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Puffbyte&quot;,
+    &quot;symbol&quot;: &quot;PUFFBYTE&quot;,
+    &quot;mint&quot;: &quot;77Mfgr8Nf1SDrS7pem6VZMNuJ2vZ5R5sT2r2QwV7RM1e&quot;,
+    &quot;reserve&quot;: &quot;BDx4Kg5PrpxrqM9NfmVcGjYLX2bRWxyfzDZaCbSdsbP9&quot;,
+    &quot;signature&quot;: &quot;5wTckpqRt6vRa9WqbfWqVESWUqWvixy47z2Mw4mc5rhAiv7rVtAWSrSJgtAtcfjF9fyBzEdrmFzc7ZLNbdZg1Hrx&quot;,
+    &quot;slot&quot;: 486324564,
+    &quot;time&quot;: 1798315682,
+    &quot;uri&quot;: &quot;https://arweave.net/IT-z8poBFSu2mG4PcIFP-8GuOHNzKM2oeRcSCWzUZmA&quot;
+  }
+]
+"></div>
+<p id="r-status" role="status"></p>
+<div hidden id="r-result"><div class="heading"><h2 id="r-name"></h2><span id="r-outcome"></span></div>
+<div id="r-detail"></div>
+<div class="linkbar"><button id="r-share" class="text">Copy report link</button><button id="r-file" class="text">Download JSON</button>
+<a id="r-project">View coin</a><a id="r-tx" target="_blank" rel="noopener noreferrer">Solscan</a></div></div></section>
+<section id="payouts"><div class="heading"><h2>Payment records</h2><button class="text" id="r-refresh">Refresh</button></div>
+<div id="r-log" aria-live="polite"></div></section>
+<section class="r-how"><h2>How it works</h2><ol class="steps">
+<li><b>Launch on Pump.fun</b><span>Use BurnOne to create a coin, lock its creator fee split and fund a separate reserve with 0.01 SOL in one transaction. Launching costs SOL. A reward is never guaranteed.</span></li>
+<li><b>Verify the record</b><span>We match the mint and signing creator, then read the fee account. The coin reserve receives 80% and BurnOne receives 20%. The split must be locked. Matching instructions prove what happened on Solana, not which website you used.</span></li>
+<li><b>Check selection</b><span>Only launches listed in a published reward round can receive SOL. The team reward is separate from trading fees. Trading volume, buys and burns do not earn a place.</span></li>
+<li><b>Follow the payment</b><span>The sponsor sends SOL to the original launch signer. Creators never need to sign, pay a claim fee or provide a recovery phrase. Check the transaction here after it finalizes.</span></li>
+</ol></section>
+<dialog id="review"><h2>Sponsor payment</h2><p id="r-review"></p>
+<p id="send-status" role="status"></p><div id="receipt" class="linkbar"></div><button id="release" hidden class="text">Clear expired local receipt</button>
+<div class="linkbar"><button id="connect">Connect wallet</button><button id="execute" disabled>Publish &amp; prepare launch</button>
+<button id="approve" hidden>Review in wallet</button><button id="cancel" hidden class="plain">Stop</button>
+<button id="back" class="plain">Close</button></div></dialog></main>
+<dialog id="wallet-picker" aria-labelledby="wallet-heading"><h2 id="wallet-heading">Connect wallet</h2><p id="picker-status" role="status"></p><div id="wallet-options"></div><button id="dismiss-picker" class="text">Cancel</button></dialog>
+<footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="../rules/">Method</a><a href="../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
+<script type="module" src="../common.js?v=bo7"></script>
+<script type="module" src="../official.js?v=bo13"></script>
+<script type="module" src="../rewards.js?v=bo17"></script>
+
+
+</body></html>

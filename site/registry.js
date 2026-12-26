@@ -1,44 +1,11 @@
 import { $, valid, rpc, esc, root, link, table, abbr } from './common.js?v=bo7'
-import bs58 from './base58.js'
-import { session } from './session.js?v=bo13'
+import {decodeLaunch} from './receipt.mjs'
+import { session } from './session.js?v=bo17'
 const wallet=($('launches') || $('distribution')).dataset.protocol
-const fees='pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ'
-const pump='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'
-const decode=bytes=>new TextDecoder().decode(bytes)
-const tagged=(a,tag)=>a && tag.every((v,i)=>a[i]===v)
-const address=(bytes,start)=>bs58.encode(bytes.slice(start,start+32))
-async function receipt(sig) {
+async function receipt(sig){
   if(!valid(sig,64))return
-  const tx=await rpc('getTransaction',[sig,{encoding:'jsonParsed',commitment:'finalized',maxSupportedTransactionVersion:0}])
-  if(tx.meta?.err!==null || tx.transaction.signatures[0]!==sig)return
-  const ix=tx.transaction.message.instructions
-  const create=ix.find(i=>i.programId===pump && tagged(bs58.decode(i.data),[214,144,76,236,95,139,49,180]))
-  if(!create)return
-  const mint=create.accounts[0], user=create.accounts[5]
-  const shares=ix.find(i=>i.programId===fees && i.accounts[4]===mint && i.accounts[2]===user &&
-    tagged(bs58.decode(i.data),[189,13,136,99,187,164,237,35]))
-  if(!shares || !ix.some(i=>i.programId===fees && i.accounts[4]===mint && i.accounts[2]===user &&
-      i.accounts[5]===shares.accounts[5] && tagged(bs58.decode(i.data),[195,78,86,76,111,52,251,213])))return
-  const data=bs58.decode(shares.data)
-  const reserve=address(data,12)
-  if(data.length!==80 || address(data,46)!==wallet || data[44]!==64 || data[45]!==31 ||
-    data[78]!==208 || data[79]!==7 || user===reserve || reserve===wallet)return
-  if(!ix.some(i=>i.program==='system' && i.parsed?.type==='transfer' && i.parsed.info.source===user &&
-     i.parsed.info.destination===reserve && i.parsed.info.lamports===10000000))return
-  const raw=bs58.decode(create.data)
-  const input=new DataView(raw.buffer,raw.byteOffset,raw.byteLength)
-  let cursor=8
-  function field() {
-    const len=input.getUint32(cursor,true)
-    cursor+=4
-    if(len>256||cursor+len>raw.length)throw Error('Invalid launch fields')
-    const text=decode(raw.slice(cursor,cursor+len))
-    cursor+=len
-    return text
-  }
-  const name=field(),symbol=field(),uri=field()
-  if(!valid(mint)||!valid(reserve))return
-  return {name,symbol,uri,mint,reserve,sig,slot:tx.slot,time:tx.blockTime}
+  const tx=await rpc('getTransaction',[sig,{encoding:'jsonParsed',commitment:'finalized',maxSupportedTransactionVersion:1}])
+  return decodeLaunch(tx,sig,wallet)
 }
 const bundled = JSON.parse($('launches')?.dataset.records || '[]')
 const localArt = new Set(bundled.map(r => r.mint))
@@ -82,7 +49,7 @@ function launchRow(r) {
     '<div class="launch-ca">'+ca+'<button type="button" class="copy-mint" data-mint="'+r.mint+'" aria-label="Copy '+esc(r.symbol)+' contract address" title="Copy CA"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M4.5 13H3V3h10v1.5"/></svg></button></div>',
     '<span class="reserve-info"><span data-funds="'+r.reserve+'"></span>'+link('https://solscan.io/account/'+r.reserve,abbr(r.reserve))+'</span>',
     '<span class="launch-date">'+when+'<small>'+link('https://solscan.io/tx/'+r.sig,'Slot '+r.slot.toLocaleString('en-US'))+'</small></span>',
-    link('https://pump.fun/coin/'+r.mint,'Pump.fun')
+    link('https://pump.fun/coin/'+r.mint,'Pump.fun')+'<a class="reward-row" href="'+root+'rewards/?launch='+r.sig+'">Rewards</a>'
   ]
 }
 async function readBalances(rows){
@@ -217,6 +184,7 @@ if ($('launches')) {
     $('distribution').hidden=false
     $('reserve-link').innerHTML=link('https://solscan.io/account/'+r.reserve,abbr(r.reserve))+' · '+
       link('https://solscan.io/tx/'+r.sig,'Launch transaction')+' · '+link('https://pump.fun/coin/'+r.mint,'Trade on Pump.fun')
+    $('check-reward').href=root+'rewards/?launch='+r.sig
     $('distribute').onclick=()=>$('review').showModal()
     session((sdk,w,ui)=>sdk.distribute(w,r.mint,r.reserve,ui))
   }).catch(()=>{$('distribution').hidden=false;$('distribution').textContent='Unable to verify this launch. Reload to retry.'})

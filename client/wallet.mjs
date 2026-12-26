@@ -201,3 +201,32 @@ export function curveRatio(account){
   const ratio=Number(curve.virtualQuoteReserves.toString())/Number(curve.virtualTokenReserves.toString())/1000
   return Number.isFinite(ratio)&&ratio>0?ratio:null
 }
+
+import { auditLaunch, award, payment, paymentInstructions, validatePlan } from './rewards.mjs'
+export {validatePlan}
+async function audit(c,sig,p){
+  const r=await auditLaunch(c,sig,verifySplit)
+  const a=await award(p,r)
+  return {...r,selected:!!a,payment:a?await payment(c,a):null}
+}
+export async function inspectLaunch(sig,p){return audit(await connect(),sig,p)}
+export async function payCreator(w,sig,ui){
+  const refresh=async()=>{
+    const response=await fetch(new URL('./rewards.json',import.meta.url),{cache:'no-store'})
+    if(!response.ok)throw Error('Cannot read the published reward rules.')
+    return response.json()
+  }
+  const policy=await refresh()
+  validatePlan(policy)
+  if(!policy.open||String(w.user)!==policy.sponsor)throw Error('Only the published sponsor can pay an open round.')
+  const c=await connect(),r=await audit(c,sig,policy),a=await award(policy,r)
+  if(!a||r.payment)throw Error('Launch was not selected or has already been paid.')
+  const rent=await c.getMinimumBalanceForRentExemption(0)
+  const guarded={...ui,approve:async text=>{
+    await ui.approve(text)
+    if(JSON.stringify(await refresh())!==JSON.stringify(policy))throw Error('Policy changed. Review the round again.')
+  }}
+  return submit(c,w,paymentInstructions(a,rent),null,null,guarded,
+    'Pay '+sol(a.lamports)+' to '+r.creator+' · Receipt account '+sol(rent))
+}
+export function shareAccount(mint){return String(feeSharingConfigPda(new PublicKey(mint)))}

@@ -1,0 +1,25 @@
+<section id="reward-console" class="reward-hero">
+<div><h1>Creator <em>rewards.</em></h1>
+<p class="intro">Check a BurnOne launch and follow its SOL reward from selection to payment.</p>
+<div class="linkbar"><a href="@/launch/">Launch a coin</a><a href="#payouts">Payment records</a></div></div>
+<aside><small>Reward round</small><strong id="round-status">Checking…</strong>
+<p id="reward-terms">Reading the published rules.</p><div id="sponsor"></div></aside>
+</section>
+<section class="r-inspect">
+<div class="heading"><h2>Check a launch</h2><span class="r-meta">Solana mainnet · Read only</span></div>
+<form class="line" id="lookup-reward"><input id="r-input" required aria-label="Mint or launch transaction" spellcheck="false" autocomplete="off" maxlength="180" placeholder="Mint or launch transaction"><button>Check launch</button></form>
+<div class="r-examples" id="examples"></div>
+<p id="r-status" role="status"></p>
+<div hidden id="r-result"><div class="heading"><h2 id="r-name"></h2><span id="r-outcome"></span></div>
+<div id="r-detail"></div>
+<div class="linkbar"><button id="r-share" class="text">Copy report link</button><button id="r-file" class="text">Download JSON</button>
+<a id="r-project">View coin</a><a id="r-tx" target="_blank" rel="noopener noreferrer">Solscan</a></div></div></section>
+<section id="payouts"><div class="heading"><h2>Payment records</h2><button class="text" id="r-refresh">Refresh</button></div>
+<div id="r-log" aria-live="polite"></div></section>
+<section class="r-how"><h2>How it works</h2><ol class="steps">
+<li><b>Launch on Pump.fun</b><span>Use BurnOne to create a coin, lock its creator fee split and fund a separate reserve with 0.01 SOL in one transaction. Launching costs SOL. A reward is never guaranteed.</span></li>
+<li><b>Verify the record</b><span>We match the mint and signing creator, then read the fee account. The coin reserve receives 80% and BurnOne receives 20%. The split must be locked. Matching instructions prove what happened on Solana, not which website you used.</span></li>
+<li><b>Check selection</b><span>Only launches listed in a published reward round can receive SOL. The team reward is separate from trading fees. Trading volume, buys and burns do not earn a place.</span></li>
+<li><b>Follow the payment</b><span>The sponsor sends SOL to the original launch signer. Creators never need to sign, pay a claim fee or provide a recovery phrase. Check the transaction here after it finalizes.</span></li>
+</ol></section>
+<dialog id="review"><h2>Sponsor payment</h2><p id="r-review"></p>

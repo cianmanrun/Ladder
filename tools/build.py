@@ -18,7 +18,7 @@ pump='https://pump.fun/'
 ca_button='<button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button>'
 def page(path,title,body,active='',module=''):
     p='../'*path.count('/') or './'
-    header=''.join(f'<a href="{p}{href}"'+(' aria-current="page"' if active==label else '')+f'>{label}</a>' for label,href in [('Launch','launch/'),('Coins','coins/'),('Activity','history/'),('Proof','proof/'),('Rules','rules/')])
+    header=''.join(f'<a href="{p}{href}"'+(' aria-current="page"' if active==label else '')+f'>{label}</a>' for label,href in [('Launch','launch/'),('Coins','coins/'),('Rewards','rewards/'),('Activity','history/'),('Proof','proof/'),('Rules','rules/')])
     write(path+'index.html',f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,7 +27,7 @@ def page(path,title,body,active='',module=''):
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo16"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo17"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
@@ -37,9 +37,9 @@ def page(path,title,body,active='',module=''):
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="{p}common.js?v=bo7"></script>
 <script type="module" src="{p}official.js?v=bo13"></script>
-{f'<script type="module" src="{p}{module}.js?v=bo14"></script>' if module else ''}
+{f'<script type="module" src="{p}{module}.js?v=bo17"></script>' if module else ''}
 {f'<script type="module" src="{p}activity.js?v=bo16"></script>' if 'id="ledger"' in body else ''}
-{f'<script type="module" src="{p}registry.js?v=bo13"></script>' if 'data-protocol=' in body else ''}
+{f'<script type="module" src="{p}registry.js?v=bo17"></script>' if 'data-protocol=' in body else ''}
 </body></html>""")
 
 def form(name,placeholder,button):
@@ -68,7 +68,7 @@ def launch_list(home=False):
 <td data-label="Contract address"><div class="launch-ca"><a href="https://solscan.io/token/{addr}" target="_blank" rel="noopener noreferrer">{addr[:22]}<wbr>{addr[22:]}</a></div></td>
 <td data-label="Reserve"><span class="reserve-info"><span data-funds="{reserve}"></span><a href="https://solscan.io/account/{reserve}" target="_blank" rel="noopener noreferrer">{reserve[:5]}…{reserve[-5:]}</a></span></td>
 <td data-label="Launched (UTC)"><span class="launch-date">{stamp}<small><a href="https://solscan.io/tx/{sig}" target="_blank" rel="noopener noreferrer">Slot {slot:,}</a></small></span></td>
-<td data-label="Trade"><a href="https://pump.fun/coin/{addr}" target="_blank" rel="noopener noreferrer">Pump.fun</a></td></tr>""")
+<td data-label="Trade"><a href="https://pump.fun/coin/{addr}" target="_blank" rel="noopener noreferrer">Pump.fun</a><a class="reward-row" href="@/rewards/?launch={sig}">Rewards</a></td></tr>""")
     heading='Launched on BurnOne' if home else 'Project launches'
     action='<a href="@/coins/">View all coins</a>' if home else '<a href="@/launch/">Launch a coin</a>'
     body='<p>Checking finalized launches…</p>'
@@ -125,15 +125,15 @@ page('','BurnOne · The $1 Experiment',"""
 <section class="hero tracking"><div class="left">
 <h1>Can a coin burn<br>its way to <em>$1?</em></h1>
 <p class="intro">Two curves. One experiment. Can buybacks and burns bring them together at one dollar?</p>
-<div class="linkbar"><a href="launch/">Launch a coin</a><a href="coins/">Explore coins</a><a href="rules/">How it works</a></div>
+<div class="linkbar"><a href="launch/">Launch a coin</a><a href="coins/">Explore coins</a><a href="rules/">How it works</a><a href="rewards/">Creator rewards</a></div>
 """+market+launch_list(True)+finder+guide+ledger(),module="market")
 page('coins/','Coins',"""<section class="lead"><h1>Coins</h1><p>Browse coins launched through BurnOne or check a Solana mint.</p></section>"""+launch_list()+finder+"""
 <section><div class="heading"><h2>Your watchlist</h2><div class="tabs" id="sort"><button data-by="price" aria-pressed="true">Price</button><button data-by="value">Valuation</button><button data-by="supply">Supply</button></div></div>
 <p>Saved only in this browser. Add a coin from its comparison page.</p><div id="watch"></div></section>
 """,'Coins')
 page('coin/','Coin comparison',"""<section class="lead"><a href="@/coins/">All coins</a><h1 id="title">Coin comparison</h1><p class="hash" id="address"></p><div class="linkbar" id="tools"></div></section>
-<section id="distribution" data-protocol="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" hidden><h2>Creator rewards</h2>
-<p>80% to the coin reserve · 20% to BurnOne</p><div id="reserve-link" class="linkbar"></div><div class="linkbar"><button id="distribute">Distribute creator fees</button></div></section>
+<section id="distribution" data-protocol="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" hidden><h2>Creator fees</h2>
+<p>80% to the coin reserve · 20% to BurnOne</p><div id="reserve-link" class="linkbar"></div><div class="linkbar"><button id="distribute">Distribute creator fees</button><a id="check-reward" href="@/rewards/">Check creator reward</a></div></section>
 <dialog id="review"><h2>Distribute creator fees</h2><p>Anyone can trigger the fixed allocation. You pay network and account fees. The recipients are set on-chain.</p>"""+approval+"""</dialog>
 <section id="current"><h2>One dollar per token</h2><div id="result" role="status">Reading supply and price…</div></section>
 <section class="row"><div><h2>Your share</h2><p>Check a public wallet’s balance across token accounts. No connection or signature.</p></div><div>"""+form("balance","Solana wallet address","Check my share")+"""<div id="share"></div><div id="impact" hidden><label for="retire">Hypothetical supply burn <output id="pct">10%</output></label><input class="slider" id="retire" type="range" min="0" max="99" value="10"><div id="change"></div><p>Assumes your balance stays fixed and all retired tokens come from other accounts.</p></div></div></section>
@@ -175,7 +175,7 @@ page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a
 <div class="bill"><div>Coin reserve <strong>0.01 SOL</strong></div><div>Your first buy <strong id="buy">0 SOL</strong></div><div>Total before network and creation fees <strong id="cost">0.01 SOL</strong></div></div>
 <div id="active-wallet" hidden><div><small id="wallet-provider"></small><span id="wallet-address"></span></div><button type="button" id="disconnect" class="text">Disconnect</button></div>
 <button type="submit" id="launch-primary">Connect wallet</button><p id="plan-msg" role="status"></p></form>
-<p class="sub">Publishing sends your artwork and metadata to Arweave permanently. Wallet approval is required for transactions. A new address table costs additional rent even if you cancel the launch. Allow about 0.04 SOL plus your first buy. Review the exact simulation in your wallet.</p></div>"""+preview+"""</section>
+<p class="sub"><a href="@/rewards/">Creator rewards</a> are separate from fees and are not guaranteed. Publishing sends your artwork and metadata to Arweave permanently. Wallet approval is required for transactions. A new address table costs additional rent even if you cancel the launch. Allow about 0.04 SOL plus your first buy. Review the exact simulation in your wallet.</p></div>"""+preview+"""</section>
 <section><h2>Where creator fees go</h2><div class="split"><div>80%</div><div>20%</div></div><div class="two"><div><b>Coin reserve</b><p>The owner runs a separate <a href="https://github.com/cianmanrun/Ladder/blob/main/OPERATOR.md" rel="noopener" target="_blank">reserve operator</a>. Fee distribution can also be triggered on the coin page.</p></div><div><b>Protocol reserve</b><p>The BurnOne reserve receives the other 20%. There is no separate creator payout.</p></div></div></section>"""+guide+"""
 <dialog id="review"><h2>Review launch</h2><div id="review-data"></div>
 <p id="destinations"></p>
@@ -189,3 +189,6 @@ page('history/','Activity',"""
 <li><b>Buyback</b><span>The launch purchase is excluded. Tracked wallets must spend SOL or wrapped SOL and receive $BURNONE on Pump.fun or PumpSwap. This includes GMGN orders with a verifiable Pump swap. Totals include swap fees and exclude network fees and account rent. Separate tips, interface fees and unsupported routes are excluded.</span></li>
 <li><b>Burn</b><span>A tracked wallet must sign a successful SPL burn of its own $BURNONE. Transfers and burns by other holders are excluded.</span></li>
 </ol><div class="linkbar"><a href="@/proof/">Check a burn</a><a href="@/rules/">Read the method</a></div></section>""",'Activity')
+
+rewards=(root/'tools/rewards.html').read_text(encoding='utf8')
+page('rewards/','Creator rewards',rewards.replace('id="examples"', 'id="examples" data-records="'+html.escape((root/'tools/launches.json').read_text(encoding='utf8'))+'"')+approval+'</dialog>','Rewards','rewards')

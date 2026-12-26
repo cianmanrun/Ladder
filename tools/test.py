@@ -132,7 +132,7 @@ with sync_playwright() as pw:
                 assert 'valid' in text('#lookup-status')
                 if w<600:
                     click('#menu')
-                    assert loc('nav.open a').count()==5
+                    assert loc('nav.open a').count()==6
                     p.keyboard.press('Escape')
                 p.reload(wait_until='load');wait('html[data-token-revision]')
                 p.wait_for_timeout(550)

@@ -49,3 +49,11 @@ For a public-account snapshot test use solders 0.29 with LiteSVM in an isolated 
     python tools/isolated.py ../swap.json
 
 The last two tests check a fee distribution and a PumpSwap purchase followed by two irreversible SPL burns in the local VM only. These checks are not evidence of a live mainnet trade or an independent security audit. A paid end-to-end mainnet launch, an actual metadata upload and live wallet-extension approvals require separate operator testing.
+
+## Creator reward pilot
+
+The public checker at /rewards/ is read-only. A matching receipt proves the instructions, not the website or team identity. Exclude test launches and check for repeat teams before selection. This release supports one curated round. In site/rewards.json set sponsor to a separate public wallet, amountLamports to the approved integer SOL amount in lamports, fromSlot and toSlot to the inclusive window, selected to an array of approved launch signatures and open to true. Each award goes to the original signer. Both tracked wallets are excluded as sponsors. Freeze the list, amount and wallet once payments start. Pause by setting open to false.
+
+Visit /rewards/?operator=1, review each payout and approve individually in the sponsor wallet. Allow for fees and rent on a zero-data receipt account per mint. A memo references the launch signature. Creating the marker and paying the creator are atomic. Never drain the marker or change sponsors to retry. Verify uncertain transactions before proceeding. No participant approval or fee is required. Run python tools/reward_vm.py with solders 0.29 and python tools/reward_browser.py for checks.
+
+The ledger-data workflow indexes both standard token accounts, including history before account closure. Rebuild the fallback using node tools/index-ledger.mjs /path/to/token.json site/ledger-seed.json. Other accounts or unsupported routes may need manual review.

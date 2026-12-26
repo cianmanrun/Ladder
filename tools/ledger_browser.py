@@ -56,6 +56,7 @@ def rpc(route):
         ids=[wallets.index(addr)] if addr in wallets and opts['limit']==100 else []
         value=[dict(signature=sigs[i],slot=txs[i]['slot'],err=None) for i in ids]
     elif m=='getTransaction' and d['params'][0] in sigs:
+        assert d['params'][1]['maxSupportedTransactionVersion']>=1
         value=txs[sigs.index(d['params'][0])]
     else:return route.continue_()
     route.fulfill(json=dict(jsonrpc='2.0',id=d['id'],result=value),headers=headers)

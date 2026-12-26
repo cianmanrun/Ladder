@@ -379,7 +379,7 @@ function plot() {
       ' UTC</title><rect x="' +
       (xx - 8) +
       '" y="' +
-      (yy - 4) +
+      Math.max(1,yy - 17) +
       '" width="16" height="8" stroke="white" stroke-width="1.5" fill="#131313"/></a>'
     burnCount++
   }
