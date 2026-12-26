@@ -1,5 +1,5 @@
-import { onToken } from './official.js?v=bo7'
-import { resetCap, setWindow, setPrices, readSample, addSample, cachedPool } from './cap-chart.js?v=bo10'
+import { onToken } from './official.js?v=bo13'
+import { resetCap, setWindow, setPrices, readSample, curveSample, addSample, cachedPool } from './cap-chart.js?v=bo13'
 import { $, request, valid } from './common.js?v=bo7'
 const panel = $('trading')
 let mint = '',
@@ -206,6 +206,10 @@ function tradeDetails(i) {
 }
 function plot() {
   if (points.length < 2) return
+  if(waitingSeries&&candles){
+    $('trace').textContent='Waiting for indexed OHLC candles. Switch to Area for observed quotes.'
+    return
+  }
   const w = $('series').clientWidth,
     h = $('series').clientHeight
   if (!w || !h) return
@@ -510,6 +514,20 @@ async function loadSeries(key, market, mint) {
   } catch {}
   return past
 }
+let waitingSeries=true
+let observations=[]
+function livePreview(sample) {
+  if(!sample||!waitingSeries)return
+  observations=observations.filter(p=>p.t!==sample.t && p.t>now()-windows[current][1]*windows[current][2])
+  observations.push({t:sample.t,v:sample.p,h:sample.p,l:sample.p})
+  observations.sort((a,b)=>a.t-b.t)
+  if(observations.length>800)observations.shift()
+  points=observations.slice()
+  $('series-status').textContent=(sample.source==='curve'?'Pump curve estimate · SOL/USD via Jupiter':sample.source==='dex'?'DEX Screener quote':'Jupiter quote')+' · '+clock(sample.t)+' UTC'
+  if(points.length===1) {
+    $('trace').textContent='First quote '+dollars(sample.p)+' · Waiting for the next observation'
+  }else plot()
+}
 async function refresh(full = true) {
   if (!mint) return
   const id = ++seq,
@@ -528,6 +546,7 @@ async function refresh(full = true) {
   let liveQuote
   const candles = loadSeries(key, market, mint).then((data) => {
     if (seq === id && data) {
+      waitingSeries=false
       points = data.rows
       setPrices(key, points, windows[key][2], data.source)
       quote(liveQuote ?? points.at(-1).v, points[0].v)
@@ -535,12 +554,15 @@ async function refresh(full = true) {
     }
     return data
   })
-  const reading = readSample(market)
+  const indexed=readSample(market).catch(()=>null)
+  const available=p=>p.then(x=>{if(!x)throw Error('No quote');return x})
+  const reading = (waitingSeries?Promise.any([available(indexed),available(curveSample(mint))]):indexed)
     .catch(() => null)
     .then((sample) => {
       if (seq === id && sample) {
         liveQuote = sample.p
         addSample(sample)
+        livePreview(sample)
         quote(sample.p, points[0]?.v)
         $('market-cap').textContent = money(sample.actual)
         $('live-supply').textContent = compact(sample.supply)
@@ -573,7 +595,9 @@ async function refresh(full = true) {
   } else {
     await stats
     if (seq !== id) return
-    if (points.length) {
+    if(waitingSeries && sample) {
+      quote(sample.p,points[0]?.v)
+    } else if (points.length) {
       if (sample) quote(sample.p, points[0].v)
       $('series-status').textContent = $('series-status').textContent.replace(' · Offline', '') + ' · Offline'
     } else {
@@ -600,6 +624,7 @@ $('period').onclick = (e) => {
   const key = e.target.dataset.window
   if (!windows[key] || current === key) return
   current = key
+  waitingSeries=true
   document
     .querySelectorAll('[data-window]')
     .forEach((b) => b.setAttribute('aria-pressed', b.dataset.window === key))
@@ -613,10 +638,10 @@ $('period').onclick = (e) => {
   refresh(!pair)
 }
 function tick() {
-  if (!document.hidden && !$('refetch').disabled && now() - lastFetch >= (points.length < 2 ? 4 : 20))
+  if (!document.hidden && !$('refetch').disabled && now() - lastFetch >= (waitingSeries ? 3 : 12))
     refresh()
 }
-setInterval(tick, 4000)
+setInterval(tick, 1500)
 document.addEventListener('visibilitychange', tick)
 window.addEventListener('online', tick)
 onToken((official) => {
@@ -624,6 +649,8 @@ onToken((official) => {
   ++epoch
   ++seq
   mint = next
+  waitingSeries=true
+  observations=[]
   isOfficial = !!official
   panel.dataset.mint = mint
   $('trace').dataset.mint = mint

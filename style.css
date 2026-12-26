@@ -2020,3 +2020,15 @@ dialog::backdrop {
 #wallet-options button {gap:12px;justify-content:flex-start;padding-block:12px;overflow-wrap:anywhere}
 #wallet-options img {border-radius:6px}
 #plan-msg {overflow-wrap:anywhere}
+
+.launch-sync {display:flex;flex-wrap:wrap;align-items:center;gap:5px 15px;margin-top:13px;font-size:14px;color:var(--dim)}
+#launch-count {color:var(--ink);font-weight:500}
+#launch-checked {font-variant-numeric:tabular-nums}
+#launch-refresh {font-size:14px;margin-left:auto;padding:3px 0;min-height:30px}
+#launch-refresh:disabled {text-decoration:none}
+#registry-status {margin-top:10px}
+@media(max-width:480px){
+  .launch-sync {column-gap:10px;font-size:13px}
+  #launch-refresh {font-size:13px;min-height:36px}
+  .launch-sync+#launch-records table {margin-top:8px}
+}

@@ -1,4 +1,4 @@
-import { observation, limits, at, historyPoints, coverage, gapChange } from './capital.mjs?v=bo5'
+import { observation, limits, at, historyPoints, coverage, gapChange } from './capital.mjs?v=bo13'
 import { $, rpc, request, supplyInfo } from './common.js?v=bo7'
 let mint = '',
   epoch = 0
@@ -32,6 +32,25 @@ export async function readSample(market, address = mint) {
   if (last) return observation([...row, last.time, +last.close])
   const pair = await market
   return pair ? observation([...row, pair.observedAt, +pair.priceUsd, 'dex']) : null
+}
+// A bonded SOL quote is a marginal estimate, never a completed trade or an OHLC candle.
+export async function curveSample(address) {
+  const sol='So11111111111111111111111111111111111111112'
+  const {curveAddress,curveRatio}=await import('./wallet.js?v=bo13')
+  const [r,fx]=await Promise.all([
+    rpc('getMultipleAccounts',[[address,curveAddress(address)],{encoding:'jsonParsed',commitment:'finalized'}]),
+    request('https://datapi.jup.ag/v2/charts/'+sol+'?'+new URLSearchParams({interval:'1_SECOND',baseAsset:'USD',candles:60,to:ymd(time())}))
+  ])
+  const [account,curve]=r.value
+  const info=account?.data?.parsed?.info
+  if(!info||account.data.parsed.type!=='mint'||info.decimals!==6)return null
+  const ratio=curveRatio(curve)
+  if(!ratio)return null
+  const t=await rpc('getBlockTime',[r.context.slot])
+  if(!Number.isInteger(t)||Math.abs(time()-t)>90)return null
+  const usd=fx?.candles?.filter(c=>c.time<t&&t-c.time<=60&&c.close>0).sort((a,b)=>b.time-a.time)[0]
+  if(!usd)return null
+  return observation([t,r.context.slot,info.supply,6,usd.time,ratio*Number(usd.close),'curve'])
 }
 export let cachedPool = null
 async function fetchRows(url, generation = epoch) {
@@ -92,7 +111,7 @@ function details(i) {
     o.p +
     ' USD · Supply ' +
     o.supply.toLocaleString('en-US', { maximumFractionDigits: 9 }) +
-    (o.source === 'dex'
+    (o.source === 'curve' ? ' · Pump curve estimate, SOL/USD at ' : o.source === 'dex'
       ? ' · DEX Screener quote read '
       : o.source === 'gecko'
         ? ' · GeckoTerminal swap '
@@ -104,7 +123,7 @@ function details(i) {
   $('cap-time').textContent =
     ts(o.t) +
     ' UTC' +
-    (o.source === 'dex' ? ' · DEX quote' : '') +
+    (o.source === 'curve' ? ' · Pump curve estimate' : o.source === 'dex' ? ' · DEX quote' : '') +
     (!active && time() - o.t > 240 ? ' · Delayed' : '')
   $('cap-slot').hidden = false
   $('cap-slot').href = 'https://solscan.io/block/' + o.slot

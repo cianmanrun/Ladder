@@ -1,7 +1,7 @@
 import { $, abbr, link, valid } from './common.js?v=bo7'
 let w, busy=false, rejectRequest
 const msg=x=>$('send-status').textContent=x
-const module=()=>import('./wallet.js?v=bo11')
+const module=()=>import('./wallet.js?v=bo13')
 let storageKey='burnone.pending.v1'
 const pending=()=>JSON.parse(localStorage.getItem(storageKey)||'null')
 const txlink=sig=>link('https://solscan.io/tx/'+sig,'Check on Solscan')
