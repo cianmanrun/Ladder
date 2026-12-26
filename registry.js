@@ -1,6 +1,6 @@
 import { $, valid, rpc, esc, root, link, table, abbr } from './common.js?v=bo7'
 import bs58 from './base58.js'
-import { session } from './session.js?v=bo9'
+import { session } from './session.js?v=bo11'
 const wallet=($('launches') || $('distribution')).dataset.protocol
 const fees='pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ'
 const pump='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'
@@ -26,11 +26,115 @@ async function receipt(sig) {
   if(!ix.some(i=>i.program==='system' && i.parsed?.type==='transfer' && i.parsed.info.source===user &&
      i.parsed.info.destination===reserve && i.parsed.info.lamports===10000000))return
   const raw=bs58.decode(create.data)
-  const name=decode(raw.slice(12,12+raw[8])), symbol=decode(raw.slice(16+raw[8],16+raw[8]+raw[12+raw[8]]))
-  return {name,symbol,mint,reserve,sig,slot:tx.slot}
+  const input=new DataView(raw.buffer,raw.byteOffset,raw.byteLength)
+  let cursor=8
+  function field() {
+    const len=input.getUint32(cursor,true)
+    cursor+=4
+    if(len>256||cursor+len>raw.length)throw Error('Invalid launch fields')
+    const text=decode(raw.slice(cursor,cursor+len))
+    cursor+=len
+    return text
+  }
+  const name=field(),symbol=field(),uri=field()
+  if(!valid(mint)||!valid(reserve))return
+  return {name,symbol,uri,mint,reserve,sig,slot:tx.slot,time:tx.blockTime}
+}
+const bundled = JSON.parse($('launches')?.dataset.records || '[]')
+const localArt = new Set(bundled.map(r => r.mint))
+const artCache = new Map()
+const gateway = /^https:\/\/arweave\.net\/[a-zA-Z0-9_-]{43}$/
+async function art(row) {
+  if(localArt.has(row.mint)) return root+'img/launches/'+row.mint+'.jpg'
+  if(!gateway.test(row.uri)) return
+  if(artCache.has(row.uri)) return artCache.get(row.uri)
+  const res=await fetch(row.uri,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7500)})
+  if(!res.ok || Number(res.headers.get('content-length'))>16000)return
+  const meta=await res.json()
+  if(meta.name!==row.name||meta.symbol!==row.symbol||!gateway.test(meta.image))return
+  artCache.set(row.uri,meta.image)
+  return meta.image
+}
+function portrait(r) {
+  return '<span class="launch-art" data-art="'+r.mint+'">'+esc(Array.from(r.symbol)[0])+'</span>'
+}
+async function showPortrait(r) {
+  const target=document.querySelector('[data-art="'+r.mint+'"]')
+  if(!target||target.firstElementChild||target.dataset.loading)return
+  target.dataset.loading='1'
+  try {
+    const src=await art(r)
+    if(!src)return
+    const img=new Image(46,46)
+    img.alt=''
+    img.referrerPolicy='no-referrer'
+    img.src=src
+    await img.decode()
+    target.replaceChildren(img)
+  } catch {} finally {delete target.dataset.loading}
+}
+function launchRow(r) {
+  const when=r.time?new Date(1000*r.time).toISOString().slice(0,19).replace('T',' '):''
+  const href=root+'coin/?mint='+r.mint+'&amp;launch='+r.sig
+  const ca='<a href="https://solscan.io/token/'+r.mint+'" target="_blank" rel="noopener noreferrer">'+r.mint.slice(0,22)+'<wbr>'+r.mint.slice(22)+'</a>'
+  return [
+    '<a class="launch-name" href="'+href+'">'+portrait(r)+'<span><bdi>'+esc(r.name)+'</bdi><small>$'+esc(r.symbol)+'</small></span></a>',
+    '<div class="launch-ca">'+ca+'<button type="button" class="copy-mint" data-mint="'+r.mint+'" aria-label="Copy '+esc(r.symbol)+' contract address" title="Copy CA"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M4.5 13H3V3h10v1.5"/></svg></button></div>',
+    '<span class="reserve-info"><span data-funds="'+r.reserve+'"></span>'+link('https://solscan.io/account/'+r.reserve,abbr(r.reserve))+'</span>',
+    '<span class="launch-date">'+when+'<small>'+link('https://solscan.io/tx/'+r.sig,'Slot '+r.slot.toLocaleString('en-US'))+'</small></span>',
+    link('https://pump.fun/coin/'+r.mint,'Pump.fun')
+  ]
+}
+async function readBalances(rows){
+  const addrs=[...new Set(rows.map(r=>r.reserve))]
+  for(let n=0;n<addrs.length;n+=75){
+    const group=addrs.slice(n,n+75)
+    let values
+    try {
+      values=(await rpc('getMultipleAccounts',[group,{commitment:'finalized',dataSlice:{offset:0,length:0},encoding:'base64'}])).value
+    }catch{}
+    group.forEach((addr,i)=>{
+      const value=values?.[i]
+      const amount=value===null?0:value?.lamports
+      for(const el of document.querySelectorAll('[data-funds="'+addr+'"]'))
+        el.textContent=Number.isSafeInteger(amount)?(amount/1e9).toLocaleString('en-US',{maximumFractionDigits:9})+' SOL':''
+    })
+  }
 }
 if ($('launches')) {
-  const list=$('launch-records'), seen=new Set(), rows=[], pending=new Set()
+  const rows=bundled.map(r=>({...r,sig:r.signature})).sort((a,b)=>b.slot-a.slot)
+  const list=$('launch-records'),seen=new Set(rows.map(r=>r.sig)),pending=new Set()
+  let visible=''
+  function render() {
+    const shown=root==='./'?rows.slice(0,6):rows
+    const key=shown.map(x=>x.sig).join(',')
+    if(shown.length && key!==visible) {
+      visible=key
+      list.innerHTML=table(['Project','Contract address','Reserve','Launched (UTC)','Trade'],shown.map(launchRow))
+    }
+    if(shown.length){
+      shown.forEach(showPortrait)
+      void readBalances(shown)
+    }
+  }
+  list.addEventListener('click',async e=>{
+    const button=e.target.closest('.copy-mint')
+    if(!button)return
+    try{
+      await navigator.clipboard.writeText(button.dataset.mint)
+      button.dataset.status='Copied'
+    }catch{
+      const range=document.createRange()
+      range.selectNodeContents(button.previousElementSibling)
+      const sel=getSelection()
+      sel.removeAllRanges()
+      sel.addRange(range)
+      button.dataset.status='Selected'
+    }
+    clearTimeout(button.revert)
+    button.revert=setTimeout(()=>delete button.dataset.status,1750)
+  })
+  render()
   let head, before, busy=false
   async function refresh(){
     if (busy || document.hidden) return
@@ -59,9 +163,7 @@ if ($('launches')) {
         }catch{pending.add(sig);errors=true}
       }
       rows.sort((a,b)=>b.slot-a.slot)
-      if(rows.length) list.innerHTML=table(['Project','Ticker','Reserve','Launch slot'],rows.slice(0,root==='./'?6:rows.length).map(r=>[
-        '<a href="'+root+'coin/?mint='+r.mint+'&launch='+r.sig+'">'+esc(r.name)+'</a>',esc('$'+r.symbol),
-        link('https://solscan.io/account/'+r.reserve,abbr(r.reserve)),link('https://solscan.io/tx/'+r.sig,r.slot.toLocaleString('en-US'))]))
+      if(rows.length) render()
       else list.textContent=before||pending.size?'Checking launch receipts…':'No coins have launched through BurnOne yet.'
       $('registry-status').textContent=errors?'Some receipts are unavailable. Retrying…':before||pending.size?'Reading earlier transactions…':''
     }catch{$('registry-status').textContent='Launch history unavailable. Retrying…'}
@@ -73,6 +175,18 @@ if ($('launches')) {
   const q=new URLSearchParams(location.search)
   if(q.has('launch')) receipt(q.get('launch')).then(r=>{
     if(!r || r.mint!==q.get('mint')) throw Error()
+    const title=$('title')
+    if(title) {
+      title.dataset.verifiedName=r.name+' · $'+r.symbol
+      title.textContent=title.dataset.verifiedName
+      document.title=r.symbol+' · BurnOne'
+      const id=document.createElement('div')
+      id.className='launch-heading'
+      title.before(id)
+      id.innerHTML=portrait(r)
+      id.append(title)
+      showPortrait(r)
+    }
     $('distribution').hidden=false
     $('reserve-link').innerHTML=link('https://solscan.io/account/'+r.reserve,abbr(r.reserve))+' · '+
       link('https://solscan.io/tx/'+r.sig,'Launch transaction')+' · '+link('https://pump.fun/coin/'+r.mint,'Trade on Pump.fun')

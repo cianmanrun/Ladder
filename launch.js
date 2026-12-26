@@ -1,4 +1,4 @@
-import { session } from './session.js?v=bo9'
+import { session } from './session.js?v=bo11'
 import { $, facts, valid } from './common.js?v=bo7'
 const val = (id) => $(id).value.trim(),
   message = (s) => ($('plan-msg').textContent = s)
@@ -64,6 +64,7 @@ $('file').onchange = async () => {
 }
 $('plan').onsubmit = (e) => {
   e.preventDefault()
+  if(!connection?.ready())return
   const fail = (id, s) => {
     $(id).focus()
     message(s)
@@ -79,6 +80,8 @@ $('plan').onsubmit = (e) => {
     return fail('social', 'Use a profile URL such as https://x.com/yourname.')
   const n = amount()
   if (n === null) return fail('first', 'First buy must be between 0 and 20 SOL with at most nine decimals.')
+  if (!valid(val('reserve')) || val('reserve')===connection.address() || ['11111111111111111111111111111111','GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq'].includes(val('reserve')))
+    return fail('reserve', 'Use a separate, valid Solana reserve address you control.')
   draft = {
     format: 'burnone-plan/2',
     reserve: val('reserve'),
@@ -120,7 +123,7 @@ $('download').onclick = () => {
 }
 
 let attempt, fingerprint
-session(async (sdk,w,ui)=>{
+const connection=session(async (sdk,w,ui)=>{
   if(!draft || !valid(draft.reserve)) throw Error('Close this window and enter a valid reserve wallet address.')
   const key=String(w.user)+JSON.stringify(draft)
   if(fingerprint!==key){ attempt={};fingerprint=key }

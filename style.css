@@ -1957,3 +1957,66 @@ dialog::backdrop {
 #gauge[data-mint=""] {height:155px;margin:18px 0}
 
 #buy-key {color: #bc430e;}
+
+/* Launch receipts */
+#launch-records table { font-size:14px; text-align:left; }
+#launch-records td, #launch-records th { padding-inline:6px; vertical-align:middle; }
+#launch-records :is(td,th):first-child {padding-left:0}
+#launch-records :is(td,th):last-child {padding-right:0;text-align:right}
+#launch-records td:last-child a {white-space:nowrap}
+.launch-name,.launch-heading,.launch-ca { display:flex; align-items:center; gap:12px }
+.launch-name {text-decoration:none; font-size:16px; font-weight:600; line-height:1.35}
+.launch-name small, .launch-date small, .reserve-info a { font-weight:400; color:var(--dim); font-size:13px; margin-top:3px }
+.launch-art { flex:none; display:grid; place-items:center; width:46px; height:46px; overflow:hidden; border-radius:50%; background:var(--paper); color:var(--dim); font-weight:600 }
+.launch-art img { width:100%; height:100%;object-fit:cover }
+.launch-heading {margin-bottom:16px}
+.launch-heading h1 { margin:0; font-size:clamp(24px,4vw,52px); overflow-wrap:anywhere }
+.launch-heading .launch-art { width:clamp(42px,6vw,68px); height:auto; aspect-ratio:1 }
+.launch-ca {gap:5px;font:13px/1.55 Consolas,monospace;max-width:385px}
+.launch-ca a {min-width:0;overflow-wrap:anywhere;text-decoration:none;user-select:all}
+.copy-mint {flex:none;background:none;border:0;min-height:34px;width:32px;padding:0;color:var(--dim);position:relative}
+.copy-mint:hover {background:var(--paper);color:var(--ink)}
+.copy-mint[data-status]::after {white-space:nowrap;width:max-content;content:attr(data-status);position:absolute;bottom:100%;right:0;padding:3px 7px;background:var(--ink);color:white;font:12px Geist,sans-serif}
+.reserve-info span {display:block;white-space:nowrap}
+.reserve-info a:hover {color:var(--heat)}
+.launch-date {white-space:nowrap; font-size:13px}
+@media(min-width:681px){
+  #launch-records table{table-layout:fixed}
+  #launch-records th:first-child {width:21%}
+  #launch-records th:nth-child(3){width:14%}
+  #launch-records th:nth-child(4){width:16%}
+  #launch-records th:last-child {width:10%}
+}
+@media(min-width:681px) and (max-width:960px){
+  #launch-records th:first-child{width:23%}
+  #launch-records th:nth-child(3){width:16%}
+  #launch-records th:nth-child(4){width:21%}
+  #launch-records th:last-child{width:12%}
+  .launch-date{white-space:normal}
+  .launch-name {gap:8px;font-size:14px}
+  .launch-art {width:36px;height:36px}
+  .launch-ca {font-size:12px}
+  .reserve-info span {white-space:normal}
+}
+@media(max-width:680px){
+  #launch-records tr {padding:18px 0}
+  #launch-records td {padding:5px 0}
+  #launch-records td:first-child::before {display:none}
+  #launch-records .launch-name {margin:0; text-align:left}
+  #launch-records td:nth-child(2) {display:block;text-align:left;margin:6px 0}
+  .launch-ca {max-width:none;justify-content:space-between}
+  .launch-ca a {font-size:clamp(12px,3.1vw,14px)}
+  .copy-mint {width:40px; min-height:40px}
+  #launch-records td:last-child a {padding:6px 0}
+}
+#active-wallet {display:flex;align-items:center;justify-content:space-between;gap:15px;border-top:1px solid var(--line);padding-top:15px}
+#active-wallet>div {min-width:0}
+#wallet-address {display:block;font:13px/1.5 Consolas,monospace;overflow-wrap:anywhere}
+#active-wallet button {flex:none}
+#wallet-picker {width:min(405px,92vw)}
+#wallet-picker h2 {font-size:28px}
+#picker-status {font-size:15px;color:var(--dim);margin:14px 0}
+#wallet-options {display:grid;gap:8px;margin:20px 0}
+#wallet-options button {gap:12px;justify-content:flex-start;padding-block:12px;overflow-wrap:anywhere}
+#wallet-options img {border-radius:6px}
+#plan-msg {overflow-wrap:anywhere}
