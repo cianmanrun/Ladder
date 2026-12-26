@@ -14,6 +14,19 @@ market=(root/'tools/market.html').read_text(encoding='utf8').replace('TOKEN',min
 backfill=site/'burn-history.json'
 if backfill.exists() and json.loads(backfill.read_bytes())['mint']==mint:
     market=market.replace('id="trading"', 'id="trading" data-history="true"')
+official = asset.get('officialMint', '')
+if official:
+    alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+    if not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,44}', official):
+        raise ValueError("Invalid official mint")
+    number = 0
+    for char in official:
+        number = number*58 + alphabet.index(char)
+    if len(official)-len(official.lstrip('1'))+(number.bit_length()+7)//8 != 32:
+        raise ValueError("Invalid official mint length")
+pump = 'https://pump.fun/' + ('coin/'+official if official else '')
+ca_button = (f'<button type="button" class="official-ca" data-copy-mint="{official}" aria-label="Copy official $BURNONE address" title="{official}"><span>Copy </span>{official[:4]}…{official[-4:]}</button>'
+             if official else '<button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button>')
 def page(path,title,body,active='',module=''):
     p='../'*path.count('/') or './'
     header=''.join(f'<a href="{p}{href}"'+(' aria-current="page"' if active==label else '')+f'>{label}</a>' for label,href in [('Launch','launch/'),('Coins','coins/'),('Activity','history/'),('Proof','proof/'),('Rules','rules/')])
@@ -25,13 +38,15 @@ def page(path,title,body,active='',module=''):
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo5"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo6"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
-<nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><span class="ca official-ca" aria-label="Official ticker $BURNONE, contract address to be announced"><b>$BURNONE</b><span>CA TBA</span></span>
-<a class="primary" href="{p}#find">Check a coin</a><button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
+<nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
+<div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="{'Buy $BURNONE on pump.fun' if official else 'Open pump.fun homepage'}">Buy $BURNONE</a>{ca_button}</div>
+<button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">{body.replace('@/',p)}</main>
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="{p}common.js?v=od4"></script>
+{f'<script type="module" src="{p}copy-ca.js?v=bo6"></script>' if official else ''}
 {f'<script type="module" src="{p}{module}.js?v=bo5"></script>' if module else ''}
 </body></html>""")
 

@@ -170,22 +170,6 @@ nav a:hover {
   gap: 16px;
   margin-left: 12px;
 }
-.actions .primary {
-  min-height: 38px;
-  padding: 0 16px;
-  font-size: 14px;
-}
-.ca {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  color: #666;
-  font-size: 13px;
-}
-.ca b {
-  font-weight: 500;
-  color: var(--ink);
-}
 #menu {
   display: none;
 }
@@ -816,15 +800,6 @@ dialog::backdrop {
   .actions {
     gap: 10px;
   }
-  .actions .primary {
-    min-height: 34px;
-    padding: 0 9px;
-    font-size: 13px;
-  }
-  .ca {
-    font-size: 12px;
-    gap: 4px;
-  }
   h1,
   .lead h1 {
     font-size: clamp(30px, 8.4vw, 44px);
@@ -988,9 +963,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 395px) {
-  .actions .primary {
-    display: none;
-  }
   .hero:not(.launch) .billbox {
     align-self: center;
   }
@@ -1129,11 +1101,6 @@ dialog::backdrop {
     gap: 9px;
   }
 }
-@media (max-width: 448px) {
-  .actions .primary {
-    display: none;
-  }
-}
 @media (max-width: 365px) {
   .logo {
     font-size: 17px;
@@ -1159,12 +1126,6 @@ dialog::backdrop {
 }
 
 /* Market and price milestones */
-.official-ca {
-  white-space: nowrap;
-}
-.official-ca b {
-  font-weight: 650;
-}
 .asset-line .test-mint {
   margin-left: 0;
   font-size: 12px;
@@ -1331,9 +1292,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 960px) and (min-width: 851px) {
-  .top .actions .primary {
-    display: none;
-  }
   .path h2 {
     font-size: 22px;
   }
@@ -1426,9 +1384,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 525px) {
-  .top .actions .primary {
-    display: none;
-  }
   .top .actions {
     gap: 10px;
   }
@@ -1728,11 +1683,6 @@ dialog::backdrop {
     gap: 6px;
   }
 }
-@media (max-width: 600px) {
-  .top .actions .primary {
-    display: none;
-  }
-}
 @media (max-width: 430px) {
   .top .logo {
     font-size: clamp(15px, 4.6vw, 19px);
@@ -1748,21 +1698,7 @@ dialog::backdrop {
   }
 }
 
-@media (max-width: 600px) {
-  .top .official-ca {
-    flex-direction: column;
-    gap: 1px;
-    line-height: 1.2;
-    font-size: 11px;
-  }
-  .top .official-ca span {
-    font-size: 10px;
-  }
-}
 @media (max-width: 360px) {
-  .top .official-ca {
-    font-size: 10px;
-  }
   .top .logo {
     font-size: 14px;
   }
@@ -1798,5 +1734,130 @@ dialog::backdrop {
   .scale-toggle,
   #cap-mode button {
     font-size: 12px;
+  }
+}
+
+/* Official token controls */
+.top #share-x {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+.token-actions {
+  display: flex;
+  gap: 10px;
+  white-space: nowrap;
+  flex: none;
+}
+.token-actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 0 14px;
+  border: 1px solid #000;
+  text-decoration: none;
+}
+.pump-buy {
+  color: #000;
+  background: #fff;
+}
+.pump-buy:hover {
+  color: #000;
+  background: #f3f3f3;
+}
+.official-ca {
+  color: #fff;
+  background: #000;
+  gap: 4px;
+}
+.official-ca:disabled {
+  opacity: 1;
+  background: #000;
+  color: white;
+  -webkit-text-fill-color: #fff;
+}
+@media (min-width: 851px) and (max-width: 980px) {
+  .top .token-actions > * {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .top .official-ca span {
+    display: none;
+  }
+  .top nav {
+    gap: 14px;
+  }
+  .top {
+    gap: 12px;
+  }
+}
+@media (max-width: 520px) {
+  .top {
+    gap: 8px;
+  }
+  .top .actions,
+  .token-actions {
+    gap: 8px;
+  }
+  .token-actions > * {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  .top .official-ca span {
+    display: none;
+  }
+  .top #menu {
+    width: 26px;
+    padding: 2px;
+  }
+}
+@media (max-width: 410px) {
+  .top .actions,
+  .token-actions {
+    gap: 6px;
+  }
+  .token-actions > * {
+    padding: 0 7px;
+  }
+  .top .logo {
+    font-size: 16px;
+    gap: 4px;
+  }
+  .top .logo img {
+    width: 22px;
+    height: 22px;
+  }
+}
+@media (max-width: 365px) {
+  .top.wrap {
+    width: calc(100% - 20px);
+  }
+  .top .logo {
+    font-size: 14px;
+    gap: 3px;
+  }
+  .top .logo img {
+    width: 18px;
+    height: 18px;
+  }
+  .top .actions,
+  .token-actions,
+  .top {
+    gap: 5px;
+  }
+  .token-actions > * {
+    font-size: 11px;
+    padding: 0 5px;
+  }
+  .top #share-x svg {
+    width: 14px;
+  }
+  .top #menu {
+    width: 22px;
+    padding: 0;
   }
 }
