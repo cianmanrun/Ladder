@@ -6,7 +6,7 @@
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="./img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/geist.woff2">
-<link rel="stylesheet" href="./style.css?v=bo2"></head>
+<link rel="stylesheet" href="./style.css?v=bo3"></head>
 <body data-root="./"><header class="top wrap"><a class="logo" href="./"><img src="./img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main"><a href="./launch/">Launch</a><a href="./coins/">Coins</a><a href="./history/">Activity</a><a href="./proof/">Proof</a><a href="./rules/">Rules</a></nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><span class="ca official-ca" aria-label="Official ticker $BURNONE, contract address to be announced"><b>$BURNONE</b><span>CA TBA</span></span>
 <a class="primary" href="./#find">Check a coin</a><button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
@@ -35,12 +35,12 @@
 <div><small>Market cap</small><b id="cap-now">…</b></div>
 <div><small>Market cap at $1</small><b id="cap-one">…</b></div>
 </div>
-<div class="scale-toggle"><span id="cap-window"></span><div class="tabs" id="cap-mode"><button data-scale="linear" aria-pressed="true">Linear</button><button data-scale="log" aria-pressed="false">Log</button></div></div>
+<div class="scale-toggle"><span id="cap-window"></span><div class="tabs" id="cap-mode"><button data-scale="focus" aria-pressed="true">Focus</button><button data-scale="linear" aria-pressed="false">Linear</button><button data-scale="log" aria-pressed="false">Log</button></div></div>
 <div id="gauge" tabindex="0" role="group" aria-label="Market cap and market cap at one dollar, in USD. Inspect samples with arrow keys.">Reading supply…</div>
 <div class="sourcebar"><span id="cap-time">Waiting for a matched price and supply</span><a id="cap-slot" target="_blank" rel="noopener" hidden>Slot</a></div>
 <div class="ruler-info"><div><small>Price / $1</small><b id="progress">…</b></div><div><small>To reach $1</small><b id="multiple">…</b></div></div>
 <p id="next-level"></p>
-<p class="scale-note">Both lines use the same on-chain supply. The lower chart magnifies the black line on its own scale. <a href="./rules/#cap-method">Method</a></p>
+<p class="scale-note"><span id="axis-note">Both lines use the same on-chain supply.</span> <a href="./rules/#cap-method">Method</a></p>
 </aside></section>
 <section id="launches"><div class="heading"><h2>Launched on BurnOne</h2><a href="./launch/">Launch a coin</a></div><p>No coins have launched through BurnOne yet.</p></section><section id="find" class="row"><div><h2>How far is your coin from $1?</h2><p>Compare a Solana token using its current supply and market price.</p></div>
 <div><form id="lookup" class="line"><input required maxlength="96" autocomplete="off" aria-label="Paste a Solana mint address" placeholder="Paste a Solana mint address" spellcheck="false"><button>Check coin</button></form><p class="status" role="status" id="lookup-status"></p><div class="quick">Use the token’s Solana mint address, not a pool or wallet address.</div></div></section><section><div class="heading"><h2>How it works</h2><a href="./rules/">Read the rules</a></div>
@@ -54,5 +54,5 @@
 <section class="row"><div><h2>Check a burn.</h2><p>A transfer and a burn are different. Verify the mint, amount and authority in a finalized Solana transaction.</p></div><div><a href="proof/">Verify a burn on Solana</a><p>Only a successful burn reduces supply. A burn alone cannot prove a price change.</p><a href="history/">View project activity</a></div></section></main>
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="./rules/">Method</a><a href="./proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="./common.js?v=od4"></script>
-<script type="module" src="./market.js?v=bo2"></script>
+<script type="module" src="./market.js?v=bo3"></script>
 </body></html>

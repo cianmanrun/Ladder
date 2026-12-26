@@ -30,12 +30,35 @@ export function limits(rows, log) {
   const low = Math.min(...rows.map((r) => Math.min(r.actual, r.target)))
   return { min: Math.min(logMax / 100, 10 ** Math.floor(Math.log10(low))), max: logMax }
 }
-export function detailLimits(rows) {
-  const vals = rows.map((r) => r.actual)
-  const low = Math.min(...vals),
-    high = Math.max(...vals)
-  const pad = Math.max((high - low) * 0.14, high * 0.0005)
-  return { min: Math.max(0, low - pad), max: high + pad }
+// Skip only a range containing neither series. Both sides keep the same dollars per pixel.
+export function focusLimits(rows) {
+  const series = ['target', 'actual']
+    .map((key) => {
+      const v = rows.map((r) => r[key])
+      return { lo: Math.min(...v), hi: Math.max(...v) }
+    })
+    .sort((a, b) => a.lo - b.lo)
+  const [a, b] = series
+  const extent = Math.max(a.hi, b.hi)
+  const pad = Math.max((a.hi - a.lo + (b.hi - b.lo)) * 0.24, a.hi * 0.0006, extent * 0.00005)
+  const min = Math.max(0, a.lo - pad),
+    max = extent + pad
+  const cut = a.hi + pad,
+    resume = b.lo - pad
+  if (resume - cut <= Math.max((max - min) * 0.5, extent * 0.01)) return { min, max }
+  return { min, max, cut, resume }
+}
+export function focusAxis(rows, height) {
+  const bounds = focusLimits(rows)
+  const { min, max, cut, resume } = bounds
+  if (cut === undefined) return { bounds, offset: (v) => (height * (v - min)) / (max - min) }
+  const gap = 62
+  const scale = (height - gap) / (cut - min + (max - resume))
+  const offset = (v) => (v <= cut ? (v - min) * scale : v >= resume ? height - (max - v) * scale : NaN)
+  return { bounds, offset }
+}
+export function gapChange(first, point) {
+  return Math.abs(first.target - first.actual) - Math.abs(point.target - point.actual)
 }
 export function coverage(seconds) {
   if (seconds < 60) return seconds + 's'

@@ -1775,21 +1775,28 @@ dialog::backdrop {
   }
 }
 
-/* Reserve space for the common-axis plot and the linked detail below it. */
-#gauge {
-  min-height: 358px;
-  height: 380px;
+#cap-mode {
+  gap: 14px;
 }
-@media (max-width: 850px) {
-  #gauge {
-    height: 378px;
-  }
+#cap-mode button {
+  font-size: 13px;
 }
-@media (max-width: 390px) {
-  .scale-toggle {
-    font-size: 12px;
-  }
+#cap-window {
+  min-width: 0;
+}
+#next-level {
+  font-variant-numeric: tabular-nums;
+}
+.scale-toggle {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+@media (max-width: 390px), (min-width: 851px) and (max-width: 1000px) {
   #cap-mode {
-    gap: 12px;
+    gap: 10px;
+  }
+  .scale-toggle,
+  #cap-mode button {
+    font-size: 12px;
   }
 }
