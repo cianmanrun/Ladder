@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Rules · One Dollar</title>
 <meta name="description" content="The One Dollar Experiment. Explore how token supply changes the valuation at $1, compare Solana tokens and check burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
-<link rel="stylesheet" href="../style.css?v=od1"></head>
+<link rel="stylesheet" href="../style.css?v=od2"></head>
 <body data-root="../"><header class="top wrap"><a class="logo" href="../"><img src="../img/mark.svg" alt="" width="32" height="32">One Dollar</a>
-<nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../history/">Activity</a><a href="../proof/">Proof</a><a href="../rules/" aria-current="page">Rules</a></nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><span class="ca" title="No official token has been issued">CA <b>TBA</b></span>
+<nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../history/">Activity</a><a href="../proof/">Proof</a><a href="../rules/" aria-current="page">Rules</a></nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><a class="ca sampled" title="Test CA · FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump" href="https://solscan.io/token/FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump" target="_blank" rel="noopener"><span>Test CA</span><b>FYga…pump</b></a>
 <a class="primary" href="../#find">Check a coin</a><button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap"><section class="lead"><h1>What changes at $1?</h1><p>A dollar is a price per token. The total valuation at that price is simply the number of tokens left multiplied by one dollar.</p></section>
 <section><h2>Two lines, one crossing.</h2>
@@ -16,7 +16,14 @@
 <p class="sub">The orange line tracks the valuation at $1. The black line holds the valuation you enter constant. If they cross, the implied price is $1. This is a mathematical scenario, not a forecast.</p>
 <ol class="steps"><li><b>Start with 1 billion.</b><span>At a fixed $250 million valuation, one token is worth $0.25.</span></li>
 <li><b>Retire half.</b><span>With 500 million tokens left, that same valuation implies $0.50 per token.</span></li>
-<li><b>Retire three quarters.</b><span>With 250 million left, a $250 million valuation implies $1. The market can also reprice the token downward.</span></li></ol><a href="../#plot">Try the calculation</a></section><section><div class="heading"><h2>How it works</h2><a href="../launch/">Plan a launch</a></div>
+<li><b>Retire three quarters.</b><span>With 250 million left, a $250 million valuation implies $1. The market can also reprice the token downward.</span></li></ol><div class="lab">
+<div class="readout"><div><small>Valuation at $1 <span class="model-tag">/ Supply model</span></small><strong id="target" aria-live="polite">$750,000,000</strong></div><div class="tabs" id="presets" aria-label="Burned supply"><button data-burn="0">0%</button><button data-burn="25" aria-pressed="true">25%</button><button data-burn="50">50%</button><button data-burn="90">90%</button></div></div>
+<div class="plot" id="plot"></div>
+<div class="inline control"><label for="burn">Supply burned <output id="burn-val">25%</output></label><button class="text" id="reset">Reset</button></div>
+<input type="range" class="slider" id="burn" min="0" max="99.9" step=".1" value="25" aria-label="Supply burned">
+<div class="facts" id="numbers"><div><small>Tokens left</small><b id="left"></b></div><div><small>Implied price</small><b id="price"></b></div><div><small id="gap-label">Gap to $1</small><b id="gap"></b></div></div>
+<div class="assume"><label for="valuation">Fixed valuation</label><div><span>$</span><input id="valuation" inputmode="decimal" value="250,000,000" maxlength="21"></div><button id="cross" class="plain">Find $1 point</button></div>
+<p id="model-msg" role="status">Illustration only. Change the valuation or drag the slider. A burn cannot guarantee a higher price.</p></div></section><section><div class="heading"><h2>How it works</h2><a href="../launch/">Plan a launch</a></div>
 <p class="sub">The proposed strategy for new coins. Mainnet execution is not active.</p>
 <ol class="steps">
 <li><b>Collect creator fees.</b><span>Trades generate fees in SOL. The proposed split sends 80% to the coin’s own reserve and 20% to the protocol reserve.</span></li>
@@ -31,10 +38,10 @@
 <li><b>Buyback budget</b><span>Track the highest observed price in the current cycle. On the first crossing of 10%, 20%, 30% and 40% below that high, budget the same percentage of the remaining spendable SOL. Leave network costs aside. A threshold can fire only once per cycle.</span></li>
 <li><b>Recovery</b><span>Measure the rebound from the lowest observed price back toward the reference high. At halfway, burn half the acquired inventory. At the previous high, retire the balance. Do not sell the inventory.</span></li>
 <li><b>Reset</b><span>After a full recovery, start tracking a fresh high. A deeper low resets the recovery distance, without repeating a completed burn or buy tier. No fees means no new funding.</span></li>
-<li><b>What is live?</b><span>The model, public token lookups, transaction checks and historical replay work today. Launches, fee routing and automated orders are not enabled. No official contract or social account has been announced here.</span></li>
+<li><b>What is live?</b><span>The test token chart, public token lookups, supply calculator and transaction checks are available. Launches, fee routing and automated orders are not enabled. No official contract or social account has been announced here.</span></li>
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
-</ol></section><section class="row"><h2>Data sources</h2><div>Solana RPC supplies token accounts, mint balances and finalized transactions. DEX Screener provides USD prices from indexed pairs. Historical examples come from the independent Ladder archive. <a href="../history/">Inspect records</a>.</div></section></main>
+</ol></section><section class="row"><h2>Data sources</h2><div>Solana RPC supplies token accounts, mint balances and finalized transactions. DEX Screener supplies market cap, volume and pool quotes. The homepage uses recent Jupiter USD candles or GeckoTerminal pool candles. Price and progress follow the same latest available close. If history is unavailable, the price can fall back to a DEX Screener quote. The chart uses UTC. This test token is unrelated to the proposed buyback strategy.</div></section></main>
 <footer class="wrap"><span>The One Dollar Experiment</span><div><a href="../rules/">Method</a><a href="../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
-<script type="module" src="../common.js?v=od1"></script>
-<script type="module" src="../rules.js?v=od1"></script>
+<script type="module" src="../common.js?v=od2"></script>
+<script type="module" src="../rules.js?v=od2"></script>
 </body></html>

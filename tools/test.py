@@ -15,8 +15,13 @@ else:
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(site)))
     Thread(target=server.serve_forever,daemon=True).start()
     base='http://127.0.0.1:'+str(server.server_port)+'/'
-coins=json.loads((site/'data/coins.json').read_bytes())
-paths=['','launch/','coins/','history/','proof/','rules/','coin/?mint='+coins[0]['mint']]+['c/'+c['mint']+'/' for c in coins]
+from html.parser import HTMLParser
+class Market(HTMLParser):
+    def handle_starttag(self,tag,attrs):
+        if 'data-mint' in dict(attrs): self.mint=dict(attrs)['data-mint']
+market=Market()
+market.feed((site/'index.html').read_text(encoding='utf8'))
+paths=['','launch/','coins/','history/','proof/','rules/','coin/?mint='+market.mint]
 errors=[]
 with sync_playwright() as pw:
     b=pw.chromium.launch(channel='chrome',headless=True)
@@ -35,6 +40,61 @@ with sync_playwright() as pw:
             click=lambda sel:loc(sel).first.click()
             def wait(sel): loc(sel).first.wait_for(timeout=25000)
             if i==0:
+                assert loc('#plot, #note').count()==0
+                wait('#trace svg')
+                wait('#gauge svg')
+                assert loc('#trading').get_attribute('data-mint') in loc('.sampled').get_attribute('href')
+                for frame in ['1h','6h','7d','24h']:
+                    click('[data-window="'+frame+'"]')
+                    wait('#trace svg')
+                    assert text('#last-price') in text('#gauge')
+                    plotted=float(text('#last-price')[1:].replace(',',''))
+                    pct=float(text('#progress')[:-1].replace(',',''))
+                    assert abs(pct/100/plotted-1)<0.001
+                    print(frame,text('#last-price'),text('#progress'),text('#series-status'))
+                loc('#series').press('ArrowLeft')
+                assert 'UTC' in text('#cursor')
+                loc('#series').press('Escape')
+                assert not loc('#cursor').is_visible()
+                click('#refetch');wait('#refetch:enabled')
+                loc('#lookup input').fill('abc')
+                click('#lookup button')
+                assert 'valid' in text('#lookup-status')
+                if w<600:
+                    click('#menu')
+                    assert loc('nav.open a').count()==5
+                    p.keyboard.press('Escape')
+                p.reload(wait_until='load');wait('#trace svg');wait('#gauge svg');wait('#refetch:enabled')
+                p.wait_for_timeout(550)
+                p.evaluate('window.scrollTo(0,0)')
+            elif i==1:
+                click('#plan button[type=submit]' if loc('#plan button[type=submit]').count() else '#plan>button')
+                assert 'artwork' in text('#plan-msg')
+                loc('#file').set_input_files(str(shots/f'{w}-0.png'))
+                wait('#picture')
+                loc('#name').fill('Supply study')
+                loc('#symbol').fill('AB-c')
+                assert loc('#symbol').input_value()=='ABC'
+                loc('#first').fill('0.12')
+                assert text('#cost')=='0.13 SOL'
+                click('#plan>button')
+                wait('dialog[open]')
+                with p.expect_download() as dl:click('#download')
+                draft=json.loads(dl.value.path().read_bytes())
+                assert draft['firstBuyLamports']==120000000 and draft['status']=='draft'
+                click('#back')
+            elif i==2:
+                assert 'No tokens have been issued' in text('main')
+                assert loc('#references').count()==0
+            elif i==3:
+                assert 'No transactions yet' in text('main')
+                assert loc('#ledger').count()==0
+            elif i==4:
+                loc('#verify input').fill('wrong')
+                click('#verify button')
+                assert '64-byte' in text('#verify-status')
+                assert not loc('#sample').count()
+            elif i==5:
                 wait('#plot svg')
                 assert text('#target')=='$750,000,000'
                 click('#cross')
@@ -50,53 +110,6 @@ with sync_playwright() as pw:
                 assert loc('#cross').is_disabled()
                 click('#reset')
                 assert text('#price')=='$0.3333'
-                loc('#lookup input').fill('abc')
-                click('#lookup button')
-                assert 'valid' in text('#lookup-status')
-                if w<600:
-                    click('#menu')
-                    assert loc('nav.open a').count()==5
-                    p.keyboard.press('Escape')
-                p.reload(wait_until='load');wait('#plot svg')
-                p.evaluate('window.scrollTo(0,0)')
-            elif i==1:
-                click('#plan button[type=submit]' if loc('#plan button[type=submit]').count() else '#plan>button')
-                assert 'artwork' in text('#plan-msg')
-                loc('#file').set_input_files(str(site/coins[1]['pic']))
-                wait('#picture')
-                loc('#name').fill('Supply study')
-                loc('#symbol').fill('AB-c')
-                assert loc('#symbol').input_value()=='ABC'
-                loc('#first').fill('0.12')
-                assert text('#cost')=='0.13 SOL'
-                click('#plan>button')
-                wait('dialog[open]')
-                with p.expect_download() as dl:click('#download')
-                draft=json.loads(dl.value.path().read_bytes())
-                assert draft['firstBuyLamports']==120000000 and draft['status']=='draft'
-                click('#back')
-            elif i==2:
-                wait('#references a')
-                for el in loc('#ref-sort button').all():el.click()
-                assert loc('#references tbody tr').count()==5
-            elif i==3:
-                wait('#ledger tbody tr')
-                click('#next');click('#previous')
-                loc('#type').select_option('failed')
-                assert loc('#ledger tbody tr').count()==3
-                loc('#type').select_option('')
-                loc('#search').fill('486133062')
-                assert loc('#ledger tbody tr').count()>=1
-                loc('#search').fill('')
-                loc('#token').select_option(coins[1]['mint'])
-            elif i==4:
-                loc('#verify input').fill('wrong')
-                click('#verify button')
-                assert '64-byte' in text('#verify-status')
-                click('#sample')
-                wait('#proof a')
-                print('burn result',text('#verify-status'),text('#proof')[:160])
-                if not loc('#proof tbody').count():errors.append('RPC burn unavailable')
             elif i==6:
                 wait('#refresh:enabled')
                 print(text('#result')[:240]); assert 'Unavailable' not in text('#result')
@@ -104,22 +117,11 @@ with sync_playwright() as pw:
                     click('#save')
                     assert 'Remove' in text('#save')
                     click('#copy')
-                    loc('#balance input').fill(coins[0]['owner'])
+                    loc('#balance input').fill(market.mint)
                     click('#balance button')
                     wait('#balance button:enabled')
                     print('wallet',text('#balance-status')); assert 'slot' in text('#balance-status')
                 else:errors.append('Mint lookup missing')
-            elif i>=7:
-                wait('#ledger tbody tr');wait('#market-chart svg')
-                for btn in loc('#ranges button').all():
-                    btn.click()
-                    wait('#market-chart svg')
-                click('details summary')
-                assert loc('details table').count()==1
-                if i==7:
-                    click('#ask');wait('#ask:enabled')
-                    print('compare',text('#compare-status'))
-                    assert 'Slot' in text('#compare-status')
             p.evaluate('window.scrollTo(0,0)')
             p.wait_for_timeout(120)
             assert p.evaluate('document.body.scrollWidth')<=w,(path,w)

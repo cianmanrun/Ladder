@@ -1,0 +1,15 @@
+<div class="trading" id="trading" data-mint="TOKEN">
+<div class="asset-line"><span><b id="ticker">$SYMBOL</b> / USD</span><span class="badge">Test token</span><a id="market-link" href="https://dexscreener.com/solana/TOKEN" target="_blank" rel="noopener">Market</a></div>
+<div class="readout"><div class="quote"><strong id="last-price">Reading…</strong><span id="delta"></span><a id="shortcut" href="#milestones"></a></div>
+<div class="tabs" id="period" aria-label="Price history"><button data-window="1h">1H</button><button data-window="6h">6H</button><button data-window="24h" aria-pressed="true">24H</button><button data-window="7d">7D</button></div></div>
+<div id="series" tabindex="0" role="group" aria-label="USD price history. Use arrow keys to inspect closes."><div id="trace"></div><output id="cursor" hidden></output></div>
+<div class="sourcebar"><span id="series-status" role="status">Loading market history…</span><button id="refetch" class="text">Refresh</button></div>
+<div class="market-facts"><div><small>Market cap</small><b id="market-cap">…</b></div><div><small>24h volume</small><b id="day-volume">…</b></div><div><small>Total supply</small><b id="live-supply">…</b></div></div>
+<div class="sourcebar"><a href="@/coin/?mint=TOKEN">Inspect this token</a><span id="market-source">DEX Screener · Solana</span></div>
+</div></div>
+<aside id="milestones" class="path" aria-label="Price milestones">
+<div class="heading"><h2>Road to $1</h2><span id="road-symbol">$SYMBOL</span></div>
+<div id="gauge"></div>
+<div class="ruler-info"><div><small>Price / $1</small><b id="progress">…</b></div><div><small>To reach $1</small><b id="multiple">…</b></div></div>
+<p id="next-level"></p><p class="scale-note">Log scale · Each major step is 10×.</p>
+</aside></section>

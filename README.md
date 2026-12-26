@@ -2,15 +2,15 @@
 
 [Open the experiment](https://cianmanrun.github.io/Ladder/) · [Rules](https://cianmanrun.github.io/Ladder/rules/) · [Check a burn](https://cianmanrun.github.io/Ladder/proof/)
 
-Explore how much a token would need to be worth for one unit to trade at a dollar. The starting scenario uses one billion tokens and a hypothetical fixed valuation. The interactive chart and engraved note share the same supply calculation. A market can reprice at any time. The intersection is arithmetic, not a forecast or a guarantee of liquidity.
+The homepage tracks the test mint specified in tools/build.py. USD candles come from Jupiter with GeckoTerminal pool history as a fallback. The price ruler uses the latest close on a logarithmic scale. The percentage is the literal USD price divided by one dollar. The supply calculator under Rules uses one billion tokens and a hypothetical fixed valuation. A market can reprice at any time. The intersection is arithmetic, not a forecast or a guarantee of liquidity.
 
 ## What runs here
 
-- The homepage calculates remaining supply, implied price and the gap to a dollar. Rules contains a second calculator using integer lamports for a proposed creator fee split and four successive buy budgets.
+- Rules calculates remaining supply, implied price and the gap to a dollar. A second calculator models fee allocation using integer lamports for a proposed creator fee split and four successive buy budgets.
 - Coins reads Solana mint data and DEX Screener prices on demand. Valuation uses total outstanding supply, which can differ from circulating market cap. A saved watchlist is local to the browser. Public wallet lookups label any fallback limited to a single associated account.
 - Proof checks finalized Solana transactions for successful SPL Token and Token-2022 burn instructions, including inner instructions. A burn alone cannot prove who funded the purchase.
-- Historical comparisons, CSVs and Activity are independent Ladder records captured on 26 December 2026 UTC. They are retained for research and are excluded from One Dollar launches and results.
-- Launch prepares a local JSON plan. No mint is configured, no wallet is connected and no issuance, signing, trading, fee routing or automated burn runs on this static site. The X action shares the site.
+- Activity and protocol launches start empty. The test token is used for market display only. Arbitrary searches, exported plans and locally saved mints are never counted as project events.
+- Launch prepares a local JSON plan. No official mint is configured, no wallet is connected and no issuance, signing, trading, fee routing or automated burn runs on this static site. The X action shares the site.
 
 Live requests go directly from the browser to public data services. Network errors and limits can make individual readings unavailable. No private keys are required.
 
@@ -22,7 +22,7 @@ Use Python 3.11+ and Node 20+. The generated site is checked in and has no runti
 python -m http.server 8080 --bind 127.0.0.1 --directory site
 ```
 
-Open http://127.0.0.1:8080/. Edit the page templates in tools/build.py and the JavaScript, styles and assets in site/. Keep the source snapshots under archive/previous/ and the CSV files under site/transactions/ when regenerating.
+Open http://127.0.0.1:8080/. Edit the page templates in tools/build.py and the JavaScript, styles and assets in site/. The homepage chart layout is in tools/market.html. Set the test mint and symbol in tools/build.py before rebuilding.
 
 ```sh
 python tools/build.py
@@ -39,8 +39,6 @@ python tools/test.py
 python tools/test.py https://cianmanrun.github.io/Ladder/
 ```
 
-## Publication and archive
+## Publication
 
-The main branch includes the sources and the original public capture. GitHub Pages serves only the contents of site/ from the root of gh-pages. Publish that tree as a new commit on top of the current gh-pages tip. Do not publish the repository root.
-
-The prior read-only site, build scripts and original notes are preserved in archive/previous/. The capture, manifest and original attribution are in archive/. Original media and third-party sources remain the property of their respective owners.
+GitHub Pages serves only the contents of site/ from the root of gh-pages. Publish that tree as a new commit on top of the current gh-pages tip. Do not publish the repository root.

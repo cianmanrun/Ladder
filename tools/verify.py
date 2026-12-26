@@ -1,7 +1,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
-import json
+
 root=Path(__file__).resolve().parents[1]/'site'
 class Links(HTMLParser):
     def handle_starttag(self,tag,attrs):
@@ -18,19 +18,16 @@ class Links(HTMLParser):
                     if url.fragment:
                         assert 'id="'+url.fragment+'"' in target.read_text(encoding='utf8')
 pages=list(root.rglob("*.html"))
-assert len(pages)==12
+assert len(pages)==7
 for page in pages:
     s=page.read_text(encoding="utf8")
     Links().feed(s)
     assert s.count('<h1')==1
     assert not any(0x4e00<=ord(c)<=0x9fff for c in s)
-refs=json.loads((root/'data/coins.json').read_bytes())
-for d in refs:
-    folder=root/'data'/d['mint']
-    assert (root/'c'/d['mint']/'index.html').is_file()
-    assert (root/'transactions'/(d['mint']+'.csv')).is_file()
-    events=json.loads((folder/'events.json').read_bytes())
-    assert sum(r[3]=='buy' for r in events)==d['buys']
-    assert sum(r[3]=='burn' for r in events)==d['burns']
-    assert abs(-sum(int(r[4]) for r in events if r[3]=='burn')/1e6-d['burned'])<1
-print('12 routes and 5 historical datasets verified')
+
+assert all(not (root/d).exists() for d in ('records.js','transactions','data','c','u'))
+home=(root/'index.html').read_text(encoding='utf8')
+assert 'id="trading"' in home and 'id="gauge"' in home
+assert 'id="plot"' not in home and 'id="note"' not in home
+assert 'id="plot"' in (root/'rules/index.html').read_text(encoding='utf8')
+print('7 independent routes verified')

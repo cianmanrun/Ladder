@@ -1,7 +1,5 @@
-import { note } from './note.js'
 import { scenario, full, short, usd } from './model.mjs'
 const $ = (id) => document.getElementById(id),
-  paint = note($('note')),
   initial = 1e9
 let cap = 250e6
 const range = $('burn'),
@@ -63,7 +61,6 @@ function refresh() {
     .querySelectorAll('[data-burn]')
     .forEach((btn) => btn.setAttribute('aria-pressed', +btn.dataset.burn === percent))
   chart(percent, m)
-  paint(percent)
 }
 function set(pc) {
   range.value = Math.max(0, Math.min(99.9, pc))
