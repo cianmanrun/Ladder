@@ -1,4 +1,4 @@
-import { setWindow, readSample, addSample, cachedPool } from './cap-chart.js?v=bo3'
+import { setWindow, readSample, addSample, cachedPool } from './cap-chart.js?v=bo4'
 import { $, request, valid, rpc } from './common.js?v=od4'
 const mint = $('trading').dataset.mint
 const windows = {
