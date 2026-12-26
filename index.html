@@ -6,7 +6,7 @@
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="./img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/geist.woff2">
-<link rel="stylesheet" href="./style.css?v=bo12"></head>
+<link rel="stylesheet" href="./style.css?v=bo14"></head>
 <body data-root="./"><header class="top wrap"><a class="logo" href="./"><img src="./img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main"><a href="./launch/">Launch</a><a href="./coins/">Coins</a><a href="./history/">Activity</a><a href="./proof/">Proof</a><a href="./rules/">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
@@ -22,8 +22,8 @@
 <div class="tabs" id="period" aria-label="Price history"><button data-window="1h">1H</button><button data-window="6h">6H</button><button data-window="24h" aria-pressed="true">24H</button><button data-window="7d">7D</button></div></div>
 <div class="chart-actions"><div class="tabs" id="kind"><button data-style="area" aria-pressed="true">Area</button><button data-style="candles" aria-pressed="false">Candles</button></div>
 <div class="overlays"><button id="trades" aria-pressed="true">Trades</button><button id="levels" aria-pressed="true">Levels</button></div></div>
-<div id="series" tabindex="-1" role="group" aria-label="USD price history. Use arrow keys to inspect closes."><div id="trace">Waiting for $BURNONE to launch</div><output id="cursor" hidden></output></div>
-<div class="mark-key"><span id="trade-key" hidden><i></i>Buy <i></i>Sell</span><span id="buy-key" hidden>▲ Buyback</span><span id="burn-key" hidden>▬ Verified burn</span><span id="level-key" hidden>Drawdown from range high</span></div>
+<div id="series" tabindex="-1" role="group" aria-label="USD price history. Use arrow keys to inspect closes."><div id="trace"><div class="empty-plot"><div class="plot-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span class="plot-unit">USD</span><strong>TBA</strong><div class="plot-times" aria-hidden="true"><span>−24h</span><span>−18h</span><span>−12h</span><span>−6h</span><span>Now</span></div></div></div><output id="cursor" hidden></output></div>
+<div class="mark-key"><span id="trade-key"><i></i>Buy <i></i>Sell</span><span id="buy-key">▲ Buyback</span><span id="burn-key">▬ Verified burn</span><span id="level-key">Drawdown from range high</span></div>
 <div id="trade-info" aria-live="polite"></div>
 <div class="sourcebar"><span id="series-status" role="status">Awaiting the official mint</span><button disabled id="refetch" class="text">Refresh</button></div>
 <div class="market-facts"><div><small>Market cap</small><b id="market-cap">TBA</b></div><div><small>24h volume</small><b id="day-volume">TBA</b></div><div><small>Total supply</small><b id="live-supply">TBA</b></div></div>
@@ -37,8 +37,8 @@
 <div><small>Market cap at $1</small><b id="cap-one">TBA</b></div>
 </div>
 <div class="scale-toggle"><span id="cap-window"></span><div class="tabs" id="cap-mode"><button data-scale="log" title="Equal steps represent equal multiples" aria-pressed="true">Log</button><button data-scale="linear" title="Equal steps represent equal dollar amounts" aria-pressed="false">Linear</button></div></div>
-<div id="gauge" data-mint="" tabindex="-1" role="group" aria-label="Market cap and market cap at one dollar, in USD. Inspect samples with arrow keys.">Awaiting supply data</div>
-<div class="sourcebar"><span id="cap-time">Waiting for a matched price and supply</span><a id="cap-slot" target="_blank" rel="noopener" hidden>Slot</a></div>
+<div id="gauge" data-mint="" tabindex="-1" role="group" aria-label="Market cap and market cap at one dollar, in USD. Inspect samples with arrow keys."><div class="empty-plot"><div class="plot-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span class="plot-unit">USD</span><strong>TBA</strong><div class="plot-times" aria-hidden="true"><span>−24h</span><span>−18h</span><span>−12h</span><span>−6h</span><span>Now</span></div></div></div>
+<div class="sourcebar"><span id="cap-time">Awaiting the official mint</span><a id="cap-slot" target="_blank" rel="noopener" hidden>Slot</a></div>
 <div class="ruler-info"><div><small>Price / $1</small><b id="progress">TBA</b></div><div><small>To reach $1</small><b id="multiple">TBA</b></div></div>
 <p id="next-level"></p>
 <p class="scale-note"><span id="axis-note">Both lines use the same on-chain supply.</span> <a href="./rules/#cap-method">Method</a></p>
@@ -79,7 +79,7 @@
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="./rules/">Method</a><a href="./proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="./common.js?v=bo7"></script>
 <script type="module" src="./official.js?v=bo13"></script>
-<script type="module" src="./market.js?v=bo13"></script>
+<script type="module" src="./market.js?v=bo14"></script>
 <script type="module" src="./activity.js?v=bo13"></script>
 <script type="module" src="./registry.js?v=bo13"></script>
 </body></html>
