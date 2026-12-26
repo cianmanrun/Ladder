@@ -1,6 +1,11 @@
-import { setWindow, setPrices, readSample, addSample, cachedPool } from './cap-chart.js?v=bo5'
-import { $, request, valid, rpc } from './common.js?v=od4'
-const mint = $('trading').dataset.mint
+import { onToken } from './official.js?v=bo7'
+import { resetCap, setWindow, setPrices, readSample, addSample, cachedPool } from './cap-chart.js?v=bo7'
+import { $, request, valid, rpc } from './common.js?v=bo7'
+const panel = $('trading'),
+  testMint = panel.dataset.testMint
+let mint = '',
+  epoch = 0,
+  isOfficial = false
 const windows = {
   '1h': ['1_MINUTE', 60, 60, 'minute', 1],
   '6h': ['5_MINUTE', 72, 300, 'minute', 5],
@@ -100,7 +105,7 @@ function inspect(i) {
   l.setAttribute('visibility', 'visible')
 }
 const burns = []
-async function checkBurn(sig) {
+async function checkBurn(sig, generation = epoch) {
   if (!valid(sig, 64)) return
   try {
     const tx = await rpc('getTransaction', [
@@ -108,6 +113,7 @@ async function checkBurn(sig) {
       { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 },
     ])
     if (
+      generation !== epoch ||
       !tx.meta ||
       tx.meta.err !== null ||
       tx.transaction?.signatures?.[0] !== sig ||
@@ -167,7 +173,7 @@ function fromSnapshot() {
 window.addEventListener('pool-snapshot', () => {
   if (!trades.length || backed) fromSnapshot()
 })
-async function loadTrades(p) {
+async function loadTrades(p, generation = epoch) {
   if (!p) {
     if (trades.length) return
     if (cachedPool) {
@@ -191,7 +197,7 @@ async function loadTrades(p) {
   if (!trades.length) fromSnapshot()
   loaded = now()
   const sets = await Promise.allSettled([request(url + '50'), request(url + '1000')])
-  if (pool !== p.pairAddress) return
+  if (generation !== epoch || pool !== p.pairAddress) return
   const unique = new Map()
   for (const s of sets) {
     for (const entry of s.value?.data || []) {
@@ -469,7 +475,7 @@ $('series').onkeydown = (e) => {
 }
 new ResizeObserver(plot).observe($('series'))
 
-async function dex() {
+async function dex(mint) {
   const res = await request('https://api.dexscreener.com/tokens/v1/solana/' + mint)
   const result = res
     .filter(
@@ -484,7 +490,7 @@ async function dex() {
   if (!result) throw Error('No pair')
   return { ...result, observedAt: now() }
 }
-async function loadSeries(key, market) {
+async function loadSeries(key, market, mint) {
   const [interval, count, step, unit, agg] = windows[key]
   const end = now()
   const filter = (rows) => {
@@ -536,24 +542,48 @@ async function loadSeries(key, market) {
   return past
 }
 async function refresh(full = true) {
+  if (!mint) return
   const id = ++seq,
     key = current
   $('refetch').disabled = true
-  const market = full || !pair ? dex().catch(() => null) : Promise.resolve(pair)
+  const market = full || !pair ? dex(mint).catch(() => null) : Promise.resolve(pair)
   const stats = market.then((p) => {
     if (seq !== id) return
     pair = p
     loadTrades(p)
     $('day-volume').textContent = money(p?.volume?.h24)
     $('market-link').href = 'https://dexscreener.com/solana/' + (p?.pairAddress || mint)
-    if (p?.baseToken?.symbol) {
+    if (!isOfficial && p?.baseToken?.symbol) {
       $('ticker').textContent = $('road-symbol').textContent = '$' + p.baseToken.symbol.trim()
     }
   })
   setWindow(key, windows[key][1] * windows[key][2])
-  const [data, sample] = await Promise.all([loadSeries(key, market), readSample(market).catch(() => null)])
+  // Render each independent feed as soon as it arrives, even when the other provider is still indexing.
+  let liveQuote
+  const candles = loadSeries(key, market, mint).then((data) => {
+    if (seq === id && data) {
+      points = data.rows
+      setPrices(key, points, windows[key][2], data.source)
+      quote(liveQuote ?? points.at(-1).v, points[0].v)
+      plot()
+    }
+    return data
+  })
+  const reading = readSample(market)
+    .catch(() => null)
+    .then((sample) => {
+      if (seq === id && sample) {
+        liveQuote = sample.p
+        addSample(sample)
+        quote(sample.p, points[0]?.v)
+        $('market-cap').textContent = money(sample.actual)
+        $('live-supply').textContent = compact(sample.supply)
+      }
+      return sample
+    })
+  const [data, sample] = await Promise.all([candles, reading])
   if (seq !== id) return
-  addSample(sample)
+  if (!sample) addSample(null)
   $('market-cap').textContent = money(sample?.actual)
   $('live-supply').textContent = compact(sample?.supply)
   $('live-supply').title = sample ? fmt(sample.supply, 15) + ' tokens · Slot ' + sample.slot : ''
@@ -561,8 +591,6 @@ async function refresh(full = true) {
     ? dollars(sample.p) + ' × ' + fmt(sample.supply, 15) + ' tokens'
     : 'Waiting for a matching quote'
   if (data) {
-    points = data.rows
-    setPrices(key, points, windows[key][2], data.source)
     const last = points.at(-1)
     quote(sample?.p ?? last.v, points[0].v)
     plot()
@@ -597,6 +625,7 @@ async function refresh(full = true) {
       }
     }
   }
+  if (!data) $('trade-info').textContent = ''
   lastFetch = now()
   $('refetch').disabled = false
 }
@@ -618,10 +647,51 @@ $('period').onclick = (e) => {
   refresh(!pair)
 }
 function tick() {
-  if (!document.hidden && !$('refetch').disabled && now() - lastFetch >= 20) refresh()
+  if (!document.hidden && !$('refetch').disabled && now() - lastFetch >= (points.length < 2 ? 4 : 20))
+    refresh()
 }
-setInterval(tick, 10000)
+setInterval(tick, 4000)
 document.addEventListener('visibilitychange', tick)
 window.addEventListener('online', tick)
-for (const sig of new Set($('trading').dataset.burns.split(','))) checkBurn(sig)
-refresh()
+onToken((official) => {
+  const next = official || testMint
+  ++epoch
+  ++seq
+  mint = next
+  isOfficial = !!official
+  panel.dataset.mint = mint
+  $('trace').dataset.mint = mint
+  const archived = !isOfficial && panel.dataset.history === 'true'
+  $('ticker').textContent = $('road-symbol').textContent = isOfficial
+    ? '$BURNONE'
+    : '$' + panel.dataset.testSymbol
+  const badge = panel.querySelector('.test-mint')
+  const prefix = isOfficial ? 'CA' : 'Test CA'
+  badge.href = 'https://solscan.io/token/' + mint
+  badge.title = prefix + ' · ' + mint
+  badge.textContent = prefix + ' · ' + mint.slice(0, 4) + '…' + mint.slice(-4)
+  $('inspect-market').href = './coin/?mint=' + mint
+  $('market-link').href = 'https://dexscreener.com/solana/' + mint
+  pair = null
+  lastFetch = loaded = price = 0
+  xs = []
+  points = []
+  trades = []
+  sorted = []
+  burns.length = 0
+  backed = false
+  tradeStatus = pool = ''
+  leave()
+  $('cursor').textContent = ''
+  for (const id of ['trade-key', 'burn-key', 'level-key']) $(id).hidden = true
+  for (const id of ['shortcut', 'delta', 'trade-info']) $(id).textContent = ''
+  for (const id of ['last-price', 'market-cap', 'live-supply', 'day-volume']) {
+    $(id).textContent = '…'
+    $(id).removeAttribute('title')
+  }
+  $('series-status').textContent = 'Reading market history…'
+  $('trace').textContent = 'Loading prices…'
+  resetCap(mint, archived)
+  if (archived) for (const sig of new Set(panel.dataset.burns.split(','))) checkBurn(sig)
+  refresh()
+})

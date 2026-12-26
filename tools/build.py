@@ -14,40 +14,29 @@ market=(root/'tools/market.html').read_text(encoding='utf8').replace('TOKEN',min
 backfill=site/'burn-history.json'
 if backfill.exists() and json.loads(backfill.read_bytes())['mint']==mint:
     market=market.replace('id="trading"', 'id="trading" data-history="true"')
-official = asset.get('officialMint', '')
-if official:
-    alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
-    if not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,44}', official):
-        raise ValueError("Invalid official mint")
-    number = 0
-    for char in official:
-        number = number*58 + alphabet.index(char)
-    if len(official)-len(official.lstrip('1'))+(number.bit_length()+7)//8 != 32:
-        raise ValueError("Invalid official mint length")
-pump = 'https://pump.fun/' + ('coin/'+official if official else '')
-ca_button = (f'<button type="button" class="official-ca" data-copy-mint="{official}" aria-label="Copy official $BURNONE address" title="{official}"><span>Copy </span>{official[:4]}…{official[-4:]}</button>'
-             if official else '<button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button>')
+pump='https://pump.fun/'
+ca_button='<button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button>'
 def page(path,title,body,active='',module=''):
     p='../'*path.count('/') or './'
     header=''.join(f'<a href="{p}{href}"'+(' aria-current="page"' if active==label else '')+f'>{label}</a>' for label,href in [('Launch','launch/'),('Coins','coins/'),('Activity','history/'),('Proof','proof/'),('Rules','rules/')])
     write(path+'index.html',f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>{html.escape(title)}{' · BurnOne' if path else ''}</title>
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo6"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo7"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
-<nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
-<div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="{'Buy $BURNONE on pump.fun' if official else 'Open pump.fun homepage'}">Buy $BURNONE</a>{ca_button}</div>
+<nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
+<div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
 <button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">{body.replace('@/',p)}</main>
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
-<script type="module" src="{p}common.js?v=od4"></script>
-{f'<script type="module" src="{p}copy-ca.js?v=bo6"></script>' if official else ''}
-{f'<script type="module" src="{p}{module}.js?v=bo5"></script>' if module else ''}
+<script type="module" src="{p}common.js?v=bo7"></script>
+<script type="module" src="{p}official.js?v=bo7"></script>
+{f'<script type="module" src="{p}{module}.js?v=bo7"></script>' if module else ''}
 </body></html>""")
 
 def form(name,placeholder,button):
@@ -82,7 +71,13 @@ guide="""<section><div class="heading"><h2>How it works</h2><a href="@/rules/">R
 <li><b>Burn on recovery.</b><span>When the price recovers, the plan retires tokens from the buyback wallet in stages. The remaining supply sets a new dollar target.</span></li>
 <li><b>Check the result.</b><span>Compare the supply before and after a burn. Holders keep the same number of tokens and own a larger fraction of the remaining supply.</span></li>
 </ol></section>"""
-bill="""<aside class="billbox"><div class="banknote" id="note"></div><div class="serial"><span id="serial">1,000,000,000</span> <span>ORIGINAL SUPPLY</span></div></aside>"""
+preview="""<aside class="coin-preview" aria-label="Coin preview">
+<div class="heading"><h2>Coin preview</h2><small>Draft</small></div>
+<div class="preview-profile"><div class="preview-art"><span id="preview-initial" aria-hidden="true">?</span><img id="preview-image" alt="Your token artwork" hidden></div>
+<div><strong id="preview-name">Your coin</strong><span id="preview-ticker">$TICKER</span></div></div>
+<p id="preview-description" hidden></p>
+<dl><div><dt>Initial supply</dt><dd>1,000,000,000</dd></div><div><dt>First buy</dt><dd id="preview-buy">0 SOL</dd></div><div><dt>Planned reserve</dt><dd>0.01 SOL</dd></div></dl>
+<p>Check your artwork and details here before exporting your plan.</p></aside>"""
 lab="""<div class="lab">
 <div class="readout"><div><small>Valuation at $1 <span class="model-tag">/ Supply model</span></small><strong id="target" aria-live="polite">$750,000,000</strong></div><div class="tabs" id="presets" aria-label="Burned supply"><button data-burn="0">0%</button><button data-burn="25" aria-pressed="true">25%</button><button data-burn="50">50%</button><button data-burn="90">90%</button></div></div>
 <div class="plot" id="plot"></div>
@@ -130,7 +125,7 @@ page("rules/","Rules","""<section class="lead"><h1>What changes at $1?</h1><p>A 
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
 </ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>For each sample, we read total outstanding supply from a finalized Solana mint account. The black line multiplies that supply by the latest recent Jupiter close or a timestamped GeckoTerminal swap. If there is no recent trade, a DEX Screener quote observed near the block time is marked as a quote. The orange line multiplies the same supply by $1. This total-supply valuation can differ from circulating market cap. Both lines use one continuous USD scale. Log shows each power of ten. Linear shows equal dollar intervals starting at zero. Both lines meet only when the price is $1.<p>For the selected test mint, the creation transaction shows that minting was disabled. We take the earliest finalized supply reading and add back confirmed burns after each earlier candle close. These are lower bounds because some burns may be missing. We multiply that supply by the historical USD close for the black line and by $1 for the orange line. Open Source on an earlier point for the signed transaction IDs.</p><p>Between identical supply readings we can also use completed market candles. The last point always uses a direct observation. A gap longer than 30 minutes or one full candle, whichever is longer, breaks the line. The price divided by $1 is the fraction of the target, even when supply is uncertain.</p></div></section>
 <section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. The project has no verified burns or buybacks yet.</p></div></section>""",'Rules','rules')
-page("launch/","Launch plan","""<section class="hero launch"><div><h1>Plan a coin’s path to <em>$1.</em></h1>
+page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a coin</h1>
 <p class="intro">Prepare a launch with one billion tokens. Review the fee split and save your plan locally.</p>
 <form id="plan" novalidate>
 <div class="who"><button type="button" id="pick"><span>Choose image</span><img id="picture" alt="Token artwork" hidden></button><input type="file" id="file" hidden accept="image/png,image/jpeg,image/gif,image/webp">
@@ -139,7 +134,7 @@ page("launch/","Launch plan","""<section class="hero launch"><div><h1>Plan a coi
 <div class="two"><label>X link <small>Optional</small><input type="url" id="social" placeholder="https://x.com/"></label><label>First buy in SOL <small>Optional</small><input id="first" inputmode="decimal" placeholder="0"></label></div>
 <div class="bill"><div>Planned reserve <strong>0.01 SOL</strong></div><div>Your first buy <strong id="buy">0 SOL</strong></div><div>Total before network and creation fees <strong id="cost">0.01 SOL</strong></div></div>
 <button>Review launch plan</button><p id="plan-msg" role="status"></p></form>
-<p class="sub">Planning only. No wallet request, payment or token issuance. Artwork stays on your device.</p></div>"""+bill+"""</section>
+<p class="sub">Planning only. No wallet request, payment or token issuance. Artwork stays on your device.</p></div>"""+preview+"""</section>
 <section><h2>Where creator fees would go</h2><div class="split"><div>80%</div><div>20%</div></div><div class="two"><div><b>Coin reserve</b><p>Buy back this coin on drawdowns and retire inventory during recoveries.</p></div><div><b>Protocol reserve</b><p>Fund the protocol’s own strategy. The proposed split leaves no direct creator payout.</p></div></div></section>"""+guide+"""
 <dialog id="review"><h2>Launch plan</h2><div id="review-data"></div><p>This export is a local draft. It does not create a token or configure fees on-chain.</p><div class="linkbar"><button id="download">Export JSON</button><button id="back" class="plain">Edit plan</button></div></dialog>""","Launch","launch")
 page('history/','Activity',"""

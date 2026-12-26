@@ -96,6 +96,13 @@ def pool_swaps():
     return {'pool':pool,'asOf':int(time.time()),'swaps':sorted(swaps.values(), reverse=True)}
 
 if __name__ == '__main__':
+    if len(sys.argv)>2:
+        from re import fullmatch
+        official=json.loads(Path(sys.argv[2]).read_bytes())['officialMint']
+        if official is not None:
+            if not fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,44}',official):
+                raise ValueError('Bad official mint')
+            MINT=official
     path = Path(sys.argv[1])
     existing = json.loads(path.read_bytes()) if path.exists() else {}
     before = existing.get('rows', []) if existing.get('mint') == MINT else []

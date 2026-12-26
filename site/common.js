@@ -153,13 +153,3 @@ if ($('watch')) {
   if (!saved().length && $('sort')) $('sort').hidden = true
   watch()
 }
-
-const shareLink = $('share-x')
-if (location.hostname === 'cianmanrun.github.io') {
-  const address = new URL(location.href)
-  address.search = ''
-  if (valid(new URLSearchParams(location.search).get('mint')))
-    address.searchParams.set('mint', new URLSearchParams(location.search).get('mint'))
-  address.hash = ''
-  shareLink.href = 'https://x.com/intent/post?url=' + encodeURIComponent(address.toString())
-}

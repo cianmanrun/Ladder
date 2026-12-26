@@ -1,6 +1,5 @@
 from html.parser import HTMLParser
 from pathlib import Path
-import json
 from urllib.parse import urlsplit
 
 root=Path(__file__).resolve().parents[1]/'site'
@@ -18,7 +17,6 @@ class Links(HTMLParser):
                     assert target.is_file(),(page,target)
                     if url.fragment:
                         assert 'id="'+url.fragment+'"' in target.read_text(encoding='utf8')
-official=json.loads((root.parent/'tools/asset.json').read_bytes()).get('officialMint','')
 pages=list(root.rglob("*.html"))
 assert len(pages)==7
 for page in pages:
@@ -26,9 +24,10 @@ for page in pages:
     Links().feed(s)
     assert ('<title>BurnOne · The $1 Experiment</title>' if page==root/'index.html' else ' · BurnOne</title>') in s and 'One Dollar' not in s
     assert 'BurnOne</a>' in s and 'BurnOne · $BURNONE</span>' in s
-    pump='https://pump.fun/' + ('coin/'+official if official else '')
+    pump='https://pump.fun/'
     assert 'Check a coin' not in s and f'class="pump-buy" href="{pump}"' in s and 'Buy $BURNONE</a>' in s
-    assert (f'data-copy-mint="{official}"' if official else 'disabled>CA TBA</button>') in s
+    assert 'disabled>CA TBA</button>' in s
+    assert 'https://x.com/burnonecoin' in s and 'official.js?v=bo7' in s
     assert s.count('<h1')==1
     assert not any(0x4e00<=ord(c)<=0x9fff for c in s)
 

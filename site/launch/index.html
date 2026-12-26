@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Launch plan · BurnOne</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Launch a coin · BurnOne</title>
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
-<link rel="stylesheet" href="../style.css?v=bo6"></head>
+<link rel="stylesheet" href="../style.css?v=bo7"></head>
 <body data-root="../"><header class="top wrap"><a class="logo" href="../"><img src="../img/mark.svg" alt="" width="32" height="32">BurnOne</a>
-<nav id="nav" aria-label="Main"><a href="../launch/" aria-current="page">Launch</a><a href="../coins/">Coins</a><a href="../history/">Activity</a><a href="../proof/">Proof</a><a href="../rules/">Rules</a></nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
+<nav id="nav" aria-label="Main"><a href="../launch/" aria-current="page">Launch</a><a href="../coins/">Coins</a><a href="../history/">Activity</a><a href="../proof/">Proof</a><a href="../rules/">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
 <button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
-<main class="wrap"><section class="hero launch"><div><h1>Plan a coin’s path to <em>$1.</em></h1>
+<main class="wrap"><section class="hero launch"><div><h1>Launch a coin</h1>
 <p class="intro">Prepare a launch with one billion tokens. Review the fee split and save your plan locally.</p>
 <form id="plan" novalidate>
 <div class="who"><button type="button" id="pick"><span>Choose image</span><img id="picture" alt="Token artwork" hidden></button><input type="file" id="file" hidden accept="image/png,image/jpeg,image/gif,image/webp">
@@ -20,7 +20,13 @@
 <div class="two"><label>X link <small>Optional</small><input type="url" id="social" placeholder="https://x.com/"></label><label>First buy in SOL <small>Optional</small><input id="first" inputmode="decimal" placeholder="0"></label></div>
 <div class="bill"><div>Planned reserve <strong>0.01 SOL</strong></div><div>Your first buy <strong id="buy">0 SOL</strong></div><div>Total before network and creation fees <strong id="cost">0.01 SOL</strong></div></div>
 <button>Review launch plan</button><p id="plan-msg" role="status"></p></form>
-<p class="sub">Planning only. No wallet request, payment or token issuance. Artwork stays on your device.</p></div><aside class="billbox"><div class="banknote" id="note"></div><div class="serial"><span id="serial">1,000,000,000</span> <span>ORIGINAL SUPPLY</span></div></aside></section>
+<p class="sub">Planning only. No wallet request, payment or token issuance. Artwork stays on your device.</p></div><aside class="coin-preview" aria-label="Coin preview">
+<div class="heading"><h2>Coin preview</h2><small>Draft</small></div>
+<div class="preview-profile"><div class="preview-art"><span id="preview-initial" aria-hidden="true">?</span><img id="preview-image" alt="Your token artwork" hidden></div>
+<div><strong id="preview-name">Your coin</strong><span id="preview-ticker">$TICKER</span></div></div>
+<p id="preview-description" hidden></p>
+<dl><div><dt>Initial supply</dt><dd>1,000,000,000</dd></div><div><dt>First buy</dt><dd id="preview-buy">0 SOL</dd></div><div><dt>Planned reserve</dt><dd>0.01 SOL</dd></div></dl>
+<p>Check your artwork and details here before exporting your plan.</p></aside></section>
 <section><h2>Where creator fees would go</h2><div class="split"><div>80%</div><div>20%</div></div><div class="two"><div><b>Coin reserve</b><p>Buy back this coin on drawdowns and retire inventory during recoveries.</p></div><div><b>Protocol reserve</b><p>Fund the protocol’s own strategy. The proposed split leaves no direct creator payout.</p></div></div></section><section><div class="heading"><h2>How it works</h2><a href="../rules/">Read the rules</a></div>
 <p class="sub">The proposed strategy for new coins. Mainnet execution is not active.</p>
 <ol class="steps">
@@ -31,7 +37,7 @@
 </ol></section>
 <dialog id="review"><h2>Launch plan</h2><div id="review-data"></div><p>This export is a local draft. It does not create a token or configure fees on-chain.</p><div class="linkbar"><button id="download">Export JSON</button><button id="back" class="plain">Edit plan</button></div></dialog></main>
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="../rules/">Method</a><a href="../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
-<script type="module" src="../common.js?v=od4"></script>
-
-<script type="module" src="../launch.js?v=bo5"></script>
+<script type="module" src="../common.js?v=bo7"></script>
+<script type="module" src="../official.js?v=bo7"></script>
+<script type="module" src="../launch.js?v=bo7"></script>
 </body></html>

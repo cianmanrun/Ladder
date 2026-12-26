@@ -18,14 +18,17 @@ jobs:
       - name: Update the independent observation feed
         run: |
           set -euo pipefail
+          git fetch --depth=1 origin refs/heads/token-config
+          config=$(git rev-parse FETCH_HEAD)
+          git show "$config:token.json" > "$RUNNER_TEMP/token.json"
           git fetch --depth=1 origin refs/heads/market-data
           base=$(git rev-parse FETCH_HEAD)
           git show "$base:observations.json" > "$RUNNER_TEMP/observations.json"
-          python3 -B tools/sample.py "$RUNNER_TEMP/observations.json"
+          python3 -B tools/sample.py "$RUNNER_TEMP/observations.json" "$RUNNER_TEMP/token.json"
+          test "$(git ls-remote origin refs/heads/token-config | cut -f1)" = "$config" || exit 0
           blob=$(git hash-object -w "$RUNNER_TEMP/observations.json")
           tree=$(printf '100644 blob %s\tobservations.json\n' "$blob" | git mktree)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           head=$(git commit-tree "$tree" -p "$base" -m "Record matched supply and USD close")
           git push origin "$head:refs/heads/market-data"
-

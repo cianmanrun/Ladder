@@ -1,6 +1,7 @@
 import { observation, limits, at, historyPoints, coverage, gapChange } from './capital.mjs?v=bo5'
-import { $, rpc, request, supplyInfo } from './common.js?v=od4'
-const mint = $('trading').dataset.mint
+import { $, rpc, request, supplyInfo } from './common.js?v=bo7'
+let mint = '',
+  epoch = 0
 const snapshots = new Map()
 const root = 'https://raw.githubusercontent.com/cianmanrun/Ladder/market-data/observations.json'
 const usd = (n) => '$' + n.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 4 })
@@ -14,13 +15,13 @@ let span = 86400,
   rows = [],
   focus = -1,
   lastRemote = 0
-export async function readSample(market) {
-  const s = await supplyInfo(mint)
+export async function readSample(market, address = mint) {
+  const s = await supplyInfo(address)
   const t = await rpc('getBlockTime', [s.slot])
   if (!Number.isInteger(t) || Math.abs(time() - t) > 240) throw Error('Block time unavailable')
   const u =
     'https://datapi.jup.ag/v2/charts/' +
-    mint +
+    address +
     '?' +
     new URLSearchParams({ interval: '1_SECOND', baseAsset: 'USD', candles: 10, to: ymd(t) })
   const q = await request(u).catch(() => null)
@@ -33,10 +34,10 @@ export async function readSample(market) {
   return pair ? observation([...row, pair.observedAt, +pair.priceUsd, 'dex']) : null
 }
 export let cachedPool = null
-async function fetchRows(url) {
+async function fetchRows(url, generation = epoch) {
   try {
     const feed = await request(url, { cache: 'no-cache' })
-    if (feed.mint !== mint || !Array.isArray(feed.rows)) return
+    if (generation !== epoch || feed.mint !== mint || !Array.isArray(feed.rows)) return
     if (
       Array.isArray(feed.market?.swaps) &&
       Number.isSafeInteger(feed.market.asOf) &&
@@ -69,7 +70,7 @@ export function addSample(sample) {
   if (sample) snapshots.set(sample.slot, sample)
   if (time() - lastRemote > 300) {
     lastRemote = time()
-    fetchRows(root)
+    fetchRows(root + '?market=' + mint + '&v=' + Math.floor(time() / 300))
   }
   for (const [slot, v] of snapshots) if (v.t < time() - 8 * 86400) snapshots.delete(slot)
   render()
@@ -323,18 +324,29 @@ $('cap-mode').onclick = (e) => {
   render()
 }
 new ResizeObserver(render).observe(box)
-if ($('trading').dataset.history === 'true') {
-  request('./burn-history.json?mint=' + mint)
-    .then((h) => {
-      if (h.mint === mint) {
-        history = h
-        render()
-      }
-    })
-    .catch(() => {
-      history = null
-      render()
-    })
+export function resetCap(address, archived) {
+  mint = address
+  const generation = ++epoch
+  snapshots.clear()
+  lastRemote = 0
+  series = history = cachedPool = null
+  focus = -1
+  coords = []
+  rows = []
+  $('gauge').dataset.mint = mint
+  $('cap-slot').textContent = ''
+  $('cap-slot').removeAttribute('href')
+  for (const id of ['cap-time', 'cap-now', 'cap-one']) $(id).removeAttribute('title')
+  if (archived) {
+    request('./burn-history.json?mint=' + mint)
+      .then((h) => {
+        if (generation === epoch && h.mint === mint) {
+          history = h
+          render()
+        }
+      })
+      .catch(() => {})
+    fetchRows('./observations.json?mint=' + mint)
+  }
+  addSample(null)
 }
-fetchRows('./observations.json?mint=' + mint)
-addSample(null)

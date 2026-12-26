@@ -18,7 +18,7 @@ else:
 from html.parser import HTMLParser
 class Market(HTMLParser):
     def handle_starttag(self,tag,attrs):
-        if 'data-mint' in dict(attrs): self.mint=dict(attrs)['data-mint']
+        if 'data-test-mint' in dict(attrs): self.mint=dict(attrs)['data-test-mint']
 market=Market()
 market.feed((site/'index.html').read_text(encoding='utf8'))
 paths=['','launch/','coins/','history/','proof/','rules/','coin/?mint='+market.mint]
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
             if i==0:
                 assert loc('#plot, #note, #watch').count()==0
                 assert text('.pump-buy')=='Buy $BURNONE'
-                assert '$BURNONE' not in text('#trading')
+                assert loc('#burnone-x').get_attribute('href')=='https://x.com/burnonecoin'
                 assert text('.linkbar a')=='Launch a coin'
                 assert 'Launched on BurnOne' in text('#launches')
                 wait('#trace svg')
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
                 assert loc('#trading').get_attribute('data-mint') in loc('.test-mint').get_attribute('href')
                 for frame in ['1h','6h','7d','24h']:
                     click('[data-window="'+frame+'"]')
-                    wait('#trace svg')
+                    wait('#trace svg');wait('#refetch:enabled')
                     assert loc('#gauge [data-cap]').count()==2
                     assert text('#cap-now')==text('#market-cap'),(text('#cap-now'),text('#market-cap'))
                     assert loc('#cap-slot').is_visible()
@@ -124,6 +124,8 @@ with sync_playwright() as pw:
                 loc('#name').fill('Supply study')
                 loc('#symbol').fill('AB-c')
                 assert loc('#symbol').input_value()=='ABC'
+                assert text('#preview-name')=='Supply study' and text('#preview-ticker')=='$ABC'
+                assert loc('#preview-image').is_visible() and loc('#note').count()==0
                 loc('#first').fill('0.12')
                 assert text('#cost')=='0.13 SOL'
                 click('#plan>button')

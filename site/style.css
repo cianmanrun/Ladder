@@ -226,31 +226,6 @@ p {
 .hero > div {
   min-width: 0;
 }
-.billbox {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  align-self: start;
-  max-width: 342px;
-  margin-top: 6px;
-}
-.banknote {
-  width: 100%;
-  aspect-ratio: 330/683;
-}
-.banknote svg {
-  width: 100%;
-  display: block;
-}
-.serial {
-  font-family: ui-monospace, Consolas, monospace;
-  display: flex;
-  justify-content: space-between;
-  color: var(--dim);
-  font-size: 11px;
-  letter-spacing: 0.07em;
-  margin: 10px 5px;
-}
 .lab {
   margin-top: 35px;
 }
@@ -651,6 +626,7 @@ summary {
   border-bottom: 1px solid var(--line);
 }
 .bill strong {
+  min-width: 8ch;
   text-align: right;
 }
 .split {
@@ -701,10 +677,6 @@ dialog::backdrop {
   .actions {
     margin-left: 0;
   }
-  .serial {
-    letter-spacing: 0;
-    font-size: 10px;
-  }
 }
 @media (max-width: 850px) {
   .top {
@@ -734,19 +706,6 @@ dialog::backdrop {
   .hero:not(.launch) .intro,
   .hero:not(.launch) .linkbar {
     margin-top: 0;
-  }
-  .hero:not(.launch) .billbox {
-    grid-column: 2;
-    grid-row: 1/4;
-    width: 100%;
-    max-width: 150px;
-    justify-self: end;
-    align-self: center;
-    margin: 0;
-  }
-  .serial,
-  .launch .billbox {
-    display: none;
   }
   .lab {
     grid-column: 1/-1;
@@ -823,11 +782,6 @@ dialog::backdrop {
     grid-column: 1/-1;
     gap: 14px;
     font-size: 14px;
-  }
-  .hero:not(.launch) .billbox {
-    grid-row: 1/3;
-    align-self: start;
-    max-width: 106px;
   }
   .linkbar {
     gap: 12px;
@@ -963,9 +917,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 395px) {
-  .hero:not(.launch) .billbox {
-    align-self: center;
-  }
   .hero:not(.launch) .linkbar {
     gap: 11px;
   }
@@ -1035,9 +986,6 @@ dialog::backdrop {
   .hero:not(.launch) .intro {
     font-size: 13px;
   }
-  .hero:not(.launch) .billbox {
-    align-self: start;
-  }
   .hero:not(.launch) {
     grid-template-columns: minmax(0, 1fr) 24%;
   }
@@ -1080,7 +1028,7 @@ dialog::backdrop {
     font-size: 12px;
   }
 }
-#share-x {
+#burnone-x {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1738,7 +1686,7 @@ dialog::backdrop {
 }
 
 /* Official token controls */
-.top #share-x {
+.top #burnone-x {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
@@ -1853,11 +1801,101 @@ dialog::backdrop {
     font-size: 11px;
     padding: 0 5px;
   }
-  .top #share-x svg {
+  .top #burnone-x svg {
     width: 14px;
   }
   .top #menu {
     width: 22px;
     padding: 0;
+  }
+}
+
+.coin-preview {
+  align-self: start;
+  position: sticky;
+  top: 32px;
+  padding-top: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.coin-preview .heading {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ink);
+}
+.coin-preview h2 {
+  font-size: 26px;
+}
+.coin-preview small {
+  color: var(--dim);
+}
+.preview-profile {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 0;
+}
+.preview-profile strong {
+  display: block;
+  font-size: 23px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.preview-art {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #f5f4f2;
+  width: 84px;
+  height: 84px;
+  font-size: 38px;
+  color: #777;
+}
+.preview-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#preview-ticker {
+  display: block;
+  color: var(--dim);
+  margin-top: 5px;
+}
+#preview-description {
+  margin: 0 0 20px;
+  white-space: pre-wrap;
+}
+.coin-preview dl,
+.coin-preview dd {
+  margin: 0;
+}
+.coin-preview dl div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  font-size: 15px;
+}
+.coin-preview dl {
+  border-bottom: 1px solid var(--line);
+}
+.coin-preview dd {
+  font-weight: 550;
+  text-align: right;
+}
+.coin-preview p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media (max-width: 850px) {
+  .hero.launch {
+    display: block;
+  }
+  .coin-preview {
+    position: static;
+    margin-top: 30px;
   }
 }
