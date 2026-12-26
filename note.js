@@ -61,7 +61,7 @@ export function note(el) {
  ${border(17, 17, 296, 649)}
  <path d="M29 29H301V654H29Z" fill="url(#lines)" stroke="currentColor"/>
  ${[1, -1].map((dir) => '<g transform="translate(165 341.5) scale(1 ' + dir + ')">' + guilloche(0, -230, 126, 81, 0.15, 18, 26) + '</g>').join('')}
- ${[46, 637].map((y) => `<g transform="translate(165 ${y})"><rect x="-91" y="-17" width="182" height="34" fill="currentColor"/><text y="6" fill="white" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="17" letter-spacing="2.5">ONE DOLLAR</text></g>`).join('')}
+ ${[46, 637].map((y) => `<g transform="translate(165 ${y})"><rect x="-91" y="-17" width="182" height="34" fill="currentColor"/><text y="6" fill="white" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="13" letter-spacing="1">THE $1 EXPERIMENT</text></g>`).join('')}
  ${[47, 283].map((x) => [46, 637].map((y) => `<use href="#seal" x="${x}" y="${y}"/>`).join('')).join('')}
  ${[112, 571].map((y) => `<g transform="translate(165 ${y})"><ellipse rx="58" ry="28" fill="white" stroke="currentColor" stroke-width="2"/><ellipse rx="54" ry="24" fill="none" stroke="currentColor"/><text text-anchor="middle" font-size="32" font-family="Georgia,serif" fill="currentColor" font-weight="bold" y="11">$1</text></g>`).join('')}
  <ellipse cx="165" cy="341.5" rx="134" ry="196" fill="#fff" stroke="currentColor" stroke-width="2"/>

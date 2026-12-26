@@ -1159,13 +1159,19 @@ dialog::backdrop {
 }
 
 /* Market and price milestones */
-.ca.sampled {
-  text-decoration: none;
+.official-ca {
   white-space: nowrap;
 }
-.ca.sampled b {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.official-ca b {
+  font-weight: 650;
+}
+.asset-line .test-mint {
+  margin-left: 0;
+  font-size: 12px;
+  text-underline-offset: 2px;
+}
+.tracking .intro {
+  text-wrap: balance;
 }
 .trading {
   margin-top: 36px;
@@ -1428,9 +1434,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 390px) {
-  .sampled span {
-    display: none;
-  }
   .top .actions {
     gap: 9px;
   }
@@ -1717,4 +1720,57 @@ dialog::backdrop {
 [data-swap]:focus-visible circle:last-child {
   stroke: var(--heat);
   stroke-width: 2;
+}
+
+@media (min-width: 851px) and (max-width: 1040px) {
+  .top .logo {
+    font-size: 20px;
+    gap: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .top .actions .primary {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .top .logo {
+    font-size: clamp(15px, 4.6vw, 19px);
+    gap: 5px;
+  }
+}
+@media (max-width: 360px) {
+  .top .actions {
+    gap: 6px;
+  }
+  .top #menu {
+    width: 30px;
+  }
+}
+
+@media (max-width: 600px) {
+  .top .official-ca {
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.2;
+    font-size: 11px;
+  }
+  .top .official-ca span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 360px) {
+  .top .official-ca {
+    font-size: 10px;
+  }
+  .top .logo {
+    font-size: 14px;
+  }
+  .asset-line {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .asset-line .test-mint {
+    font-size: 11px;
+  }
 }

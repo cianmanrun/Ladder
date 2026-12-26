@@ -45,7 +45,7 @@ async function load() {
     data = await coin(mint)
     const { name, symbol, price, supply, value, pair, slot } = data
     $('title').textContent = name.toLowerCase() === symbol.toLowerCase() ? name : name + ' · ' + symbol
-    document.title = symbol + ' · One Dollar'
+    document.title = symbol + ' · The $1 Experiment'
     if (valid(pair))
       $('tools').insertAdjacentHTML(
         'beforeend',
