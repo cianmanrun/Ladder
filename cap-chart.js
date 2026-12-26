@@ -67,6 +67,7 @@ export function setWindow(key, seconds) {
   render()
 }
 export function addSample(sample) {
+  if (!mint) return render()
   if (sample) snapshots.set(sample.slot, sample)
   if (time() - lastRemote > 300) {
     lastRemote = time()
@@ -162,6 +163,14 @@ function details(i) {
     : ''
 }
 function render() {
+  if (!mint) {
+    box.textContent='Awaiting supply data'
+    for(const id of ['cap-now','cap-one','progress','multiple']) $(id).textContent='TBA'
+    $('cap-time').textContent='Waiting for the official mint'
+    $('cap-slot').hidden=true
+    $('next-level').textContent=$('cap-window').textContent=''
+    return
+  }
   const w = box.clientWidth,
     h = box.clientHeight
   if (!w || !h) return

@@ -1,8 +1,7 @@
 import { onToken } from './official.js?v=bo7'
-import { resetCap, setWindow, setPrices, readSample, addSample, cachedPool } from './cap-chart.js?v=bo7'
-import { $, request, valid, rpc } from './common.js?v=bo7'
-const panel = $('trading'),
-  testMint = panel.dataset.testMint
+import { resetCap, setWindow, setPrices, readSample, addSample, cachedPool } from './cap-chart.js?v=bo10'
+import { $, request, valid } from './common.js?v=bo7'
+const panel = $('trading')
 let mint = '',
   epoch = 0,
   isOfficial = false
@@ -104,43 +103,7 @@ function inspect(i) {
     '" r="4" fill="#171717" stroke="#fff" stroke-width="1.5"/>'
   l.setAttribute('visibility', 'visible')
 }
-const burns = []
-async function checkBurn(sig, generation = epoch) {
-  if (!valid(sig, 64)) return
-  try {
-    const tx = await rpc('getTransaction', [
-      sig,
-      { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 },
-    ])
-    if (
-      generation !== epoch ||
-      !tx.meta ||
-      tx.meta.err !== null ||
-      tx.transaction?.signatures?.[0] !== sig ||
-      !Number.isInteger(tx.blockTime)
-    )
-      return
-    const ix = [
-      ...tx.transaction.message.instructions,
-      ...(tx.meta.innerInstructions || []).flatMap((g) => g.instructions),
-    ]
-    if (
-      ix.some(
-        (i) =>
-          [
-            'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
-            'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
-          ].includes(i.programId) &&
-          ['burn', 'burnChecked'].includes(i.parsed?.type) &&
-          i.parsed.info?.mint === mint &&
-          BigInt(i.parsed.info.tokenAmount?.amount ?? i.parsed.info.amount) > 0n,
-      )
-    ) {
-      burns.push({ sig, t: tx.blockTime })
-      plot()
-    }
-  } catch {}
-}
+const actions = []
 let trades = [],
   pool = '',
   loaded = 0,
@@ -383,12 +346,17 @@ function plot() {
         if (sorted.length >= (w < 450 ? 7 : 14)) break
       }
   }
-  let burnCount = 0
-  for (const b of burns) {
+  let burnCount = 0, buyCount=0
+  for (const b of actions) {
     if (!showTrades || b.t < x0 || b.t >= x1 + step) continue
     const index = points.findLastIndex((p) => p.t <= b.t)
     if (index < 0 || b.t >= points[index].t + step) continue
     const [xx, yy] = xs[index]
+    if (b.kind==='Buyback') {
+      svg+='<a href="https://solscan.io/tx/'+b.sig+'" target="_blank" rel="noopener noreferrer" data-buy-proof="" aria-label="Verify buyback"><title>Buyback · '+clock(b.t)+' UTC</title><path fill="#ec5414" stroke="white" d="M'+xx+' '+(yy+6)+' l-6 9 h12 Z"/></a>'
+      buyCount++
+      continue
+    }
     svg +=
       '<a href="./proof/?sig=' +
       b.sig +
@@ -404,6 +372,7 @@ function plot() {
     burnCount++
   }
   $('burn-key').hidden = burnCount === 0
+  $('buy-key').hidden = buyCount === 0
   $('trade-info').textContent = showTrades
     ? sorted.length
       ? (backed ? 'Saved swaps' : 'Pool swaps') + ' · Select a dot to check the transaction.'
@@ -553,9 +522,6 @@ async function refresh(full = true) {
     loadTrades(p)
     $('day-volume').textContent = money(p?.volume?.h24)
     $('market-link').href = 'https://dexscreener.com/solana/' + (p?.pairAddress || mint)
-    if (!isOfficial && p?.baseToken?.symbol) {
-      $('ticker').textContent = $('road-symbol').textContent = '$' + p.baseToken.symbol.trim()
-    }
   })
   setWindow(key, windows[key][1] * windows[key][2])
   // Render each independent feed as soon as it arrives, even when the other provider is still indexing.
@@ -654,36 +620,41 @@ setInterval(tick, 4000)
 document.addEventListener('visibilitychange', tick)
 window.addEventListener('online', tick)
 onToken((official) => {
-  const next = official || testMint
+  const next = official || ''
   ++epoch
   ++seq
   mint = next
   isOfficial = !!official
   panel.dataset.mint = mint
   $('trace').dataset.mint = mint
-  const archived = !isOfficial && panel.dataset.history === 'true'
-  $('ticker').textContent = $('road-symbol').textContent = isOfficial
-    ? '$BURNONE'
-    : '$' + panel.dataset.testSymbol
-  const badge = panel.querySelector('.test-mint')
-  const prefix = isOfficial ? 'CA' : 'Test CA'
+  const badge = panel.querySelector('.market-mint')
+  const prefix = 'CA'
+  for(const id of ['inspect-market','market-link']) $(id).hidden=!mint
+  for(const id of ['series','gauge']) $(id).tabIndex=mint?0:-1
+  if (mint) {
   badge.href = 'https://solscan.io/token/' + mint
   badge.title = prefix + ' · ' + mint
   badge.textContent = prefix + ' · ' + mint.slice(0, 4) + '…' + mint.slice(-4)
   $('inspect-market').href = './coin/?mint=' + mint
   $('market-link').href = 'https://dexscreener.com/solana/' + mint
+  } else {
+    badge.removeAttribute('href')
+    badge.removeAttribute('title')
+    badge.textContent='CA TBA'
+    for(const id of ['inspect-market','market-link']) $(id).removeAttribute('href')
+  }
   pair = null
   lastFetch = loaded = price = 0
   xs = []
   points = []
   trades = []
   sorted = []
-  burns.length = 0
+  actions.length = 0
   backed = false
   tradeStatus = pool = ''
   leave()
   $('cursor').textContent = ''
-  for (const id of ['trade-key', 'burn-key', 'level-key']) $(id).hidden = true
+  for (const id of ['trade-key', 'burn-key', 'buy-key', 'level-key']) $(id).hidden = true
   for (const id of ['shortcut', 'delta', 'trade-info']) $(id).textContent = ''
   for (const id of ['last-price', 'market-cap', 'live-supply', 'day-volume']) {
     $(id).textContent = '…'
@@ -691,14 +662,24 @@ onToken((official) => {
   }
   $('series-status').textContent = 'Reading market history…'
   $('trace').textContent = 'Loading prices…'
-  resetCap(mint, archived)
-  if (archived) for (const sig of new Set(panel.dataset.burns.split(','))) checkBurn(sig)
+  resetCap(mint, false)
+  if (!mint) {
+    $('refetch').disabled=true
+    for(const id of ['last-price','market-cap','live-supply','day-volume']) $(id).textContent='TBA'
+    $('trace').textContent='Waiting for $BURNONE to launch'
+    $('series-status').textContent='Awaiting the official mint'
+    return
+  }
   refresh()
 })
 
 window.addEventListener('burnone:ledger', ({detail}) => {
   if (!isOfficial || mint !== detail.mint) return
-  burns.length = 0
-  for (const row of detail.rows) if (row.kind === 'Burn' && row.t) burns.push(row)
-  if (burns.length) plot()
+  actions.length = 0
+  const marked=new Set()
+  for(const row of detail.rows) if(row.t && !marked.has(row.sig+row.kind)){
+    actions.push(row)
+    marked.add(row.sig+row.kind)
+  }
+  plot()
 })

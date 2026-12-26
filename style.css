@@ -1074,7 +1074,7 @@ dialog::backdrop {
 }
 
 /* Market and price milestones */
-.asset-line .test-mint {
+.asset-line .market-mint {
   margin-left: 0;
   font-size: 12px;
   text-underline-offset: 2px;
@@ -1654,7 +1654,7 @@ dialog::backdrop {
     gap: 6px;
     font-size: 13px;
   }
-  .asset-line .test-mint {
+  .asset-line .market-mint {
     font-size: 11px;
   }
 }
@@ -1948,3 +1948,12 @@ dialog::backdrop {
 #review #wallets button { overflow-wrap: anywhere; max-width: 100%; }
 #review #approve { background: #141414; color: white; }
 @media(max-width:600px){#review { padding:20px; } #review .facts { grid-template-columns: 1fr 1fr; }}
+
+#ledger .reserve span { display:inline-flex; align-items:baseline; gap:8px; }
+#entries .source { display:block; font-size:12px; color:var(--dim); }
+#trading[data-mint=""] :is(.tabs,.overlays,.mark-key,.chart-actions,#trade-info,.sourcebar,#shortcut), .path:has(#gauge[data-mint=""]) .scale-toggle {display:none}
+#trading[data-mint=""] #trace,#gauge[data-mint=""] {display:grid;place-items:center;text-align:center;color:var(--dim);font-size:14px;background:var(--paper);padding:16px}
+#trading[data-mint=""] #series {height:155px; margin:18px 0}
+#gauge[data-mint=""] {height:155px;margin:18px 0}
+
+#buy-key {color: #bc430e;}

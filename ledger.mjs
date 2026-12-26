@@ -34,6 +34,27 @@ function route(ix, wallet, mint) {
   }
 }
 
+// GMGN wraps Pump instructions. Inspect each CPI only with its own deeper children.
+// A sibling router tip or an unrelated transfer must not affect the SOL cost.
+function* swapScopes(ix, children, wallet, mint) {
+  const direct=route(ix,wallet,mint)
+  if(direct) {
+    yield [direct,children]
+    return
+  }
+  for(const [i,call] of children.entries()){
+    const nested=route(call,wallet,mint)
+    if(!nested || !Number.isInteger(call.stackHeight))continue
+    let end=i+1
+    while(end<children.length && children[end].stackHeight>call.stackHeight)end++
+    yield [nested,children.slice(i+1,end)]
+  }
+}
+
+export function trackedReceipts(tx,sig,wallets,mint){
+  return [...new Set(wallets)].flatMap(wallet=>receipts(tx,sig,wallet,mint).map(r=>({...r,wallet})))
+}
+
 export function receipts(tx, sig, wallet, mint) {
   const meta = tx?.meta, msg = tx?.transaction?.message
   if (!wallet || !mint || meta?.err !== null || tx.transaction.signatures[0] !== sig ||
@@ -52,27 +73,28 @@ export function receipts(tx, sig, wallet, mint) {
       if (token(x) && ['burn','burnChecked'].includes(x.parsed?.type) && info.mint === mint &&
           info.authority === wallet && owned(info.account)) burned += amount(info)
     }
-    const r = route(ix, wallet, mint)
-    if (!r || !owned(r.to)) continue
-    let received = 0n, spent = 0n, poolPaid = false
-    for (const x of children) {
-      const info = x.parsed?.info
-      if (!info || !['transfer','transferChecked'].includes(x.parsed.type)) continue
-      if (token(x)) {
-        if (info.source === r.from && info.destination === r.to && (!info.mint || info.mint === mint))
-          received += amount(info)
-        if (r.quote && info.source === r.quote && info.authority === wallet && (!info.mint || info.mint === sol)) {
-          spent += amount(info)
-          if (info.destination === r.pool) poolPaid = true
+    for(const [r,legs] of swapScopes(ix,children,wallet,mint)) {
+      if (!owned(r.to)) continue
+      let received = 0n, spent = 0n, poolPaid = false
+      for (const x of legs) {
+        const info = x.parsed?.info
+        if (!info || !['transfer','transferChecked'].includes(x.parsed.type)) continue
+        if (token(x)) {
+          if (info.source === r.from && info.destination === r.to && (!info.mint || info.mint === mint))
+            received += amount(info)
+          if (r.quote && info.source === r.quote && info.authority === wallet && (!info.mint || info.mint === sol)) {
+            spent += amount(info)
+            if (info.destination === r.pool) poolPaid = true
+          }
+        } else if (r.curve && x.programId === '11111111111111111111111111111111' && info.source === wallet) {
+          spent += BigInt(info.lamports)
+          if (info.destination === r.curve) poolPaid = true
         }
-      } else if (r.curve && x.programId === '11111111111111111111111111111111' && info.source === wallet) {
-        spent += BigInt(info.lamports)
-        if (info.destination === r.curve) poolPaid = true
       }
-    }
-    if (poolPaid && spent > 0n && received > 0n) {
-      bought += received
-      paid += spent
+      if (poolPaid && spent > 0n && received > 0n) {
+        bought += received
+        paid += spent
+      }
     }
   }
   const rows = []

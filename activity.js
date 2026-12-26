@@ -1,17 +1,20 @@
 import { $, rpc, valid, esc, root, link, abbr } from './common.js?v=bo7'
 import { onToken } from './official.js?v=bo7'
-import { receipts, formatUnits } from './ledger.mjs?v=bo8'
+import { trackedReceipts, formatUnits } from './ledger.mjs?v=bo10'
 
 const wallet = $('ledger').dataset.wallet, size = Number($('ledger').dataset.size)
+const wallets=[...new Set([wallet,...$('ledger').dataset.extra.split(',').filter(x=>valid(x))])]
+const startSlot=Number($('ledger').dataset.startSlot || 0)
 const commitment = 'finalized'
 let run, page = 0, filter = 'All', socket, reconnect, timer, busy = false, again = false
 let lastSlot = -1, lastBalance = ''
 
 function entry(r) {
   const date = Number.isSafeInteger(r.t) ? new Date(r.t*1000).toISOString().slice(0,19).replace('T',' ') + ' UTC' : 'Slot ' + r.slot
+  const source='<span class="source">'+link('https://solscan.io/account/'+r.wallet,abbr(r.wallet))+'</span>'
   const proof = r.kind === 'Burn' ? '<a href="' + root + 'proof/?sig=' + r.sig + '">Verify</a>' : ''
   const cost = r.paid ? '<small>' + formatUnits(r.paid,9) + ' SOL</small>' : ''
-  return '<div class="entry"><b class="' + r.kind.toLowerCase() + '">' + r.kind +
+  return '<div class="entry"><b class="' + r.kind.toLowerCase() + '">' + r.kind + source +
     '</b><div>' + formatUnits(r.units,r.decimals) + ' $BURNONE' + cost + '</div><time>' + esc(date) +
     '</time><div>' + proof + link('https://solscan.io/tx/'+r.sig,abbr(r.sig)) + '</div></div>'
 }
@@ -30,7 +33,7 @@ function render(s) {
     $('filters').hidden = !s.rows.length
     for (const b of $('filters').children) b.setAttribute('aria-pressed',String(b.textContent === filter))
   }
-  const partial = s.older || s.pending.size
+  const partial = s.streams.some(x=>x.older) || s.pending.size
   const totals = $('totals')
   totals.hidden = !s.ready || Boolean(partial && !s.rows.length)
   if (!totals.hidden) {
@@ -69,42 +72,49 @@ async function balance() {
   } catch { $('balance').textContent = lastBalance ? lastBalance + ' (last read)' : 'Retrying…' }
 }
 
-async function scan(s) {
-  // Always check the head, even while older pages or failed receipts are outstanding.
-  const batch = 100
-  const read = opts => rpc('getSignaturesForAddress',[wallet,{commitment,limit:batch,...opts}])
-  function collect(items) {
-    for (const {signature,err} of items) {
-      if (err === null && valid(signature,64) && !s.seen.has(signature)) {
-        s.pending.add(signature)
-        s.seen.add(signature)
-      }
+// Each wallet has its own high-water mark. The shared receipt queue is keyed by signature.
+async function scanAddress(s,stream) {
+  const batch=100
+  const read=opts=>rpc('getSignaturesForAddress',[stream.address,{commitment,limit:batch,...opts}])
+  function collect(items,live) {
+    for(const {signature,slot,err} of items){
+      if(slot<startSlot || err!==null || !valid(signature,64) || s.seen.has(signature))continue
+      s.seen.add(signature)
+      s.pending.add(signature)
+      if(live)s.fresh.add(signature)
     }
   }
-  try {
-    let items = await read(s.head ? {until:s.head} : {})
-    if (s !== run) return
-    const head = items[0]?.signature
-    const newest = items.map(i => i.signature)
-    collect(items)
-    if (s.head) {
-      while (items.length === batch) {
-        items = await read({before:items.at(-1).signature,until:s.head})
-        if (s !== run) return
-        collect(items)
-      }
-    } else if (items.length === batch) s.older = items.at(-1).signature
-    if (head) s.head = head
-    if (s.older && s.pending.size < 8) {
-      items = await read({before:s.older})
-      if (s !== run) return
-      collect(items)
-      s.older = items.length === batch ? items.at(-1).signature : null
+  let items=await read(stream.head?{until:stream.head}:{})
+  if(s!==run)return
+  const head=items[0]?.signature
+  collect(items,true)
+  if(stream.head){
+    while(items.length===batch && items.at(-1).slot>=startSlot){
+      const cursor=items.at(-1).signature
+      items=await read({before:cursor,until:stream.head})
+      if(s!==run)return
+      if(items.at(-1)?.signature===cursor)throw Error('Non-advancing RPC cursor')
+      collect(items,true)
     }
-    s.ready = true
-    s.failed = false
-    s.time = new Date().toISOString().slice(11,19)
-    const queue = [...new Set([...newest.filter(sig=>s.pending.has(sig)),...s.pending])].slice(0,6)
+  }else if(items.length===batch && items.at(-1).slot>=startSlot)stream.older=items.at(-1).signature
+  if(head)stream.head=head
+  stream.ready=true
+  if(stream.older && s.pending.size<8){
+    items=await read({before:stream.older})
+    if(s!==run)return
+    collect(items,false)
+    stream.older=items.length===batch && items.at(-1).slot>=startSlot ? items.at(-1).signature : null
+  }
+}
+async function scan(s) {
+  try {
+    const scans=await Promise.allSettled(s.streams.map(stream=>scanAddress(s,stream)))
+    if(s!==run)return
+    s.failed=scans.some(x=>x.status==='rejected')
+    s.ready=s.streams.every(x=>x.ready)
+    s.time=new Date().toISOString().slice(11,19)
+    const queue=[...new Set([...s.fresh,...s.pending])].slice(0,6)
+    for(const sig of queue)s.fresh.delete(sig)
     let changed = false
     async function worker() {
       while (queue.length && s === run) {
@@ -113,7 +123,7 @@ async function scan(s) {
           const tx = await rpc('getTransaction',[sig,{commitment,encoding:'jsonParsed',maxSupportedTransactionVersion:0}])
           if (s !== run) return
           if (tx?.transaction?.signatures[0] !== sig || !tx.meta) throw Error('Missing receipt')
-          const events = receipts(tx,sig,wallet,s.mint)
+          const events = trackedReceipts(tx,sig,wallets,s.mint)
           s.pending.delete(sig)
           if (events.length) { changed = true; s.rows.push(...events) }
         } catch {
@@ -141,7 +151,7 @@ async function refresh() {
   try { await Promise.all([balance(),run && scan(run)]) }
   finally {
     busy = false
-    const delay = again ? 150 : run && !run.failed && (run.pending.size || run.older) ? 1200 : 6000
+    const delay = again ? 150 : run && !run.failed && (run.pending.size || run.streams.some(x=>x.older)) ? 1200 : 6000
     again = false
     if (!document.hidden) timer = setTimeout(refresh,delay)
   }
@@ -150,8 +160,9 @@ function subscribe() {
   if (socket || document.hidden || !navigator.onLine) return
   try {
     socket = new WebSocket('wss://api.mainnet-beta.solana.com')
-    socket.onopen = () => socket.send(JSON.stringify({jsonrpc:'2.0', id:1, method:'logsSubscribe',
-      params:[{mentions:[wallet]},{commitment}]}))
+    socket.onopen = () => wallets.forEach((address,i)=>socket.send(JSON.stringify({
+      jsonrpc:'2.0', id:i+1, method:'logsSubscribe',params:[{mentions:[address]},{commitment}]
+    })))
     socket.onmessage = e => {
       const msg = JSON.parse(e.data)
       if (msg.method === 'logsNotification') refresh()
@@ -173,12 +184,13 @@ window.addEventListener('pageshow',e=>{ if (e.persisted) resume() })
 onToken(mint => {
   page = 0
   filter = 'All'
-  run = mint ? {mint,rows:[],seen:new Set(),pending:new Set()} : null
+  run = mint ? {mint,rows:[],streams:wallets.map(address=>({address})),seen:new Set(),pending:new Set(),fresh:new Set()} : null
   for (const id of ['totals','pager','filters']) if ($(id)) $(id).hidden = true
   $('entries').replaceChildren()
   $('totals').replaceChildren()
   $('sync').textContent = mint ? 'Reading finalized transactions…' :
     'Waiting for the official $BURNONE mint. Only finalized reserve buybacks and burns will appear here.'
+  window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint,rows:[]}}))
   if (mint) refresh()
 })
 resume()
