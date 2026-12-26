@@ -13,7 +13,7 @@ assert.deepEqual(
   budget(1000000000).rows.map((r) => r.spend),
   [80000000, 144000000, 172800000, 161280000],
 )
-import { observation, limits, at } from '../site/capital.mjs'
+import { observation, limits, at, coverage, detailLimits } from '../site/capital.mjs'
 for (const price of [0.000001, 0.75, 1, 2.4]) {
   const p = observation([1200, 9000, '90000000', 6, 1199, price])
   assert.equal(p.target, 90)
@@ -29,3 +29,21 @@ console.log('Supply, budget and crossing checks passed')
 assert.equal(observation([1200, 9000, '100', 2, 1204, 0.5, 'dex']).actual, 0.5)
 assert.equal(observation([1200, 9000, '100', 2, 1291, 0.5, 'dex']), null)
 assert.equal(observation([1200, 9000, '100', 2, 1199, 0.5, 'gecko']).source, 'gecko')
+
+const series = [0.066, 0.0664, 0.0659].map((price, i) =>
+  observation([1300 + i, 9100 + i, '999913208609538', 6, 1299, price]),
+)
+assert.deepEqual(limits(series, false), { min: 0, max: 1e9 })
+assert.deepEqual(limits(series, true), { min: 1e7, max: 1e9 })
+for (const price of [0.066, 0.25, 0.75, 1, 1.15]) {
+  const point = observation([1308, 9110, '898765432100000', 6, 1306, price])
+  const bounds = limits([...series, point], false)
+  assert.ok(Math.abs(at(point.actual, bounds, false) / at(point.target, bounds, false) - price) < 1e-12)
+}
+for (const sample of [series, [series[0]]]) {
+  const bounds = detailLimits(sample)
+  for (const row of sample) assert.ok(row.actual > bounds.min && row.actual < bounds.max)
+}
+assert.equal(coverage(622), '10m')
+assert.equal(coverage(3900), '1h 5m')
+console.log('Market cap scale, detail and coverage checks passed')

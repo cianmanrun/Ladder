@@ -21,14 +21,28 @@ export function observation(row) {
     : null
 }
 export function limits(rows, log) {
-  const values = rows.flatMap((r) => [r.actual, r.target])
-  const high = Math.max(...values),
-    low = Math.min(...values)
-  if (!log) return { min: 0, max: high * 1.08 }
-  const a = Math.log10(low),
-    b = Math.log10(high),
-    pad = Math.max((b - a) * 0.08, 0.02)
-  return { min: 10 ** (a - pad), max: 10 ** (b + pad) }
+  const high = Math.max(...rows.map((r) => Math.max(r.target, r.actual)))
+  const decade = 10 ** Math.floor(Math.log10(high))
+  // Round up to a stable ceiling rather than stretching each window to its extremes.
+  const max = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((n) => n * decade).find((v) => v >= high) ?? high
+  if (!log) return { min: 0, max }
+  const logMax = 10 ** Math.ceil(Math.log10(high))
+  const low = Math.min(...rows.map((r) => Math.min(r.actual, r.target)))
+  return { min: Math.min(logMax / 100, 10 ** Math.floor(Math.log10(low))), max: logMax }
+}
+export function detailLimits(rows) {
+  const vals = rows.map((r) => r.actual)
+  const low = Math.min(...vals),
+    high = Math.max(...vals)
+  const pad = Math.max((high - low) * 0.14, high * 0.0005)
+  return { min: Math.max(0, low - pad), max: high + pad }
+}
+export function coverage(seconds) {
+  if (seconds < 60) return seconds + 's'
+  const mins = Math.floor(seconds / 60)
+  if (mins < 60) return mins + 'm'
+  const hrs = Math.floor(mins / 60)
+  return hrs + 'h' + (mins % 60 ? ' ' + (mins % 60) + 'm' : '')
 }
 export function at(n, bounds, log) {
   const f = log ? Math.log10 : (v) => v

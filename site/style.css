@@ -1774,3 +1774,22 @@ dialog::backdrop {
     font-size: 11px;
   }
 }
+
+/* Reserve space for the common-axis plot and the linked detail below it. */
+#gauge {
+  min-height: 358px;
+  height: 380px;
+}
+@media (max-width: 850px) {
+  #gauge {
+    height: 378px;
+  }
+}
+@media (max-width: 390px) {
+  .scale-toggle {
+    font-size: 12px;
+  }
+  #cap-mode {
+    gap: 12px;
+  }
+}

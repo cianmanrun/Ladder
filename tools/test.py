@@ -47,6 +47,23 @@ with sync_playwright() as pw:
                 assert 'Launched on BurnOne' in text('#launches')
                 wait('#trace svg')
                 wait('#gauge svg')
+                wait('#refetch:enabled')
+                assert loc('#gauge svg').get_attribute('data-scale')=='linear'
+                assert loc('#gauge [data-zoom]').count()==1
+                def check_readout():
+                    value=lambda k:float(loc(k).get_attribute('title')[1:].replace(',',''))
+                    assert abs(value('#cap-now')/value('#cap-one')/float(text('#progress')[:-1].replace(',',''))*100-1)<0.001
+                check_readout()
+                ratio=loc('#gauge svg').evaluate('''svg=>{
+                    const dy=k=>svg.dataset.baseline-svg.querySelector('[data-cap='+k+']').nextElementSibling.getAttribute('cy')
+                    return dy('actual')/dy('target')
+                }''')
+                loc('#gauge').hover(position={'x':6, 'y':44})
+                assert loc('#cap-probe circle').count()==3
+                check_readout()
+                assert abs(ratio*100/float(text('#progress')[:-1].replace(',',''))-1)<0.001
+                loc('#cap-now').hover()
+                assert loc('#cap-probe circle').count()==0
                 assert loc('#trading').get_attribute('data-mint') in loc('.test-mint').get_attribute('href')
                 for frame in ['1h','6h','7d','24h']:
                     click('[data-window="'+frame+'"]')
@@ -58,11 +75,15 @@ with sync_playwright() as pw:
                     pct=float(text('#progress')[:-1].replace(',',''))
                     assert abs(pct/100/plotted-1)<0.001
                     print(frame,text('#last-price'),text('#progress'),text('#series-status'))
-                click('[data-scale="linear"]')
-                assert loc('[data-scale="linear"]').get_attribute('aria-pressed')=='true'
-                click('[data-scale="log"]')
+                click('button[data-scale="linear"]')
+                assert loc('button[data-scale="linear"]').get_attribute('aria-pressed')=='true'
+                click('button[data-scale="log"]')
                 loc('#gauge').press('ArrowLeft')
+                assert loc('#cap-probe circle').count()==3
+                check_readout()
                 loc('#gauge').press('Escape')
+                assert loc('#cap-probe circle').count()==0
+                click('button[data-scale="linear"]')
                 click('[data-style="candles"]')
                 assert loc('[data-candle]').count()>1
                 click('[data-style="area"]')
