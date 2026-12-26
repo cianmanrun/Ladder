@@ -23,8 +23,8 @@ for page in pages:
     s=page.read_text(encoding="utf8")
     Links().feed(s)
     assert ('<title>BurnOne · The $1 Experiment</title>' if page==root/'index.html' else ' · BurnOne</title>') in s and 'One Dollar' not in s
-    assert 'BurnOne</a>' in s and 'BurnOne · $ONEEXP</span>' in s
-    assert '<b>$ONEEXP</b><span>CA TBA</span>' in s
+    assert 'BurnOne</a>' in s and 'BurnOne · $BURNONE</span>' in s
+    assert '<b>$BURNONE</b><span>CA TBA</span>' in s
     assert s.count('<h1')==1
     assert not any(0x4e00<=ord(c)<=0x9fff for c in s)
 

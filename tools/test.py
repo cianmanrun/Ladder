@@ -41,8 +41,8 @@ with sync_playwright() as pw:
             def wait(sel): loc(sel).first.wait_for(timeout=25000)
             if i==0:
                 assert loc('#plot, #note, #watch').count()==0
-                assert text('.official-ca b')=='$ONEEXP'
-                assert '$ONEEXP' not in text('#trading')
+                assert text('.official-ca b')=='$BURNONE'
+                assert '$BURNONE' not in text('#trading')
                 assert text('.linkbar a')=='Launch a coin'
                 assert 'Launched on BurnOne' in text('#launches')
                 wait('#trace svg')

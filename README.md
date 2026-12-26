@@ -4,7 +4,7 @@ Two curves. One experiment. Can buybacks and burns bring them together at one do
 
 [Open the experiment](https://cianmanrun.github.io/Ladder/) · [Rules](https://cianmanrun.github.io/Ladder/rules/) · [Check a burn](https://cianmanrun.github.io/Ladder/proof/)
 
-The official ticker is $ONEEXP. No official mint is configured. The homepage tracks the separate test mint specified in tools/asset.json. USD candles come from Jupiter with GeckoTerminal pool history as a fallback. The two capitalization curves use identical supply samples and a shared axis. Log and linear scales are available. The percentage is the literal USD price divided by one dollar. The supply calculator under Rules uses one billion tokens and a hypothetical fixed valuation. A market can reprice at any time. The intersection is arithmetic, not a forecast or a guarantee of liquidity.
+The official ticker is $BURNONE. No official mint is configured. The homepage tracks the separate test mint specified in tools/asset.json. USD candles come from Jupiter with GeckoTerminal pool history as a fallback. The two capitalization curves use identical supply samples and a shared axis. Log and linear scales are available. The percentage is the literal USD price divided by one dollar. The supply calculator under Rules uses one billion tokens and a hypothetical fixed valuation. A market can reprice at any time. The intersection is arithmetic, not a forecast or a guarantee of liquidity.
 
 ## What runs here
 
