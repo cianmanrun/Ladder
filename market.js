@@ -1,4 +1,4 @@
-import { $, request, supplyInfo, valid } from './common.js?v=od2'
+import { $, request, supplyInfo, valid } from './common.js?v=od3'
 const mint = $('trading').dataset.mint
 const windows = {
   '1h': ['1_MINUTE', 60, 60, 'minute', 1],
