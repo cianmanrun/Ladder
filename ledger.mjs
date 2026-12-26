@@ -59,6 +59,9 @@ export function receipts(tx, sig, wallet, mint) {
   const meta = tx?.meta, msg = tx?.transaction?.message
   if (!wallet || !mint || meta?.err !== null || tx.transaction.signatures[0] !== sig ||
       !msg.accountKeys.some(k => k.signer && k.pubkey === wallet)) return []
+  // The creator's buy inside mint creation is launch funding, never a buyback.
+  const launch=msg.instructions.some(i=>i.programId===pump && i.accounts?.[0]===mint &&
+    tag(i.data)==='d6904cec5f8b31b4')
   const accounts = [...(meta.preTokenBalances || []), ...(meta.postTokenBalances || [])]
     .filter(b => b.owner === wallet && b.mint === mint)
   const owned = key => accounts.some(b => msg.accountKeys[b.accountIndex]?.pubkey === key)
@@ -73,6 +76,7 @@ export function receipts(tx, sig, wallet, mint) {
       if (token(x) && ['burn','burnChecked'].includes(x.parsed?.type) && info.mint === mint &&
           info.authority === wallet && owned(info.account)) burned += amount(info)
     }
+    if(launch) continue
     for(const [r,legs] of swapScopes(ix,children,wallet,mint)) {
       if (!owned(r.to)) continue
       let received = 0n, spent = 0n, poolPaid = false

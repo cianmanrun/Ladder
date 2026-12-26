@@ -2049,3 +2049,4 @@ dialog::backdrop {
   #launch-refresh {font-size:13px;min-height:36px}
   .launch-sync+#launch-records table {margin-top:8px}
 }
+.ledger-actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px;margin:24px 0}.ledger-actions select{font-size:14px;padding:8px}.ledger-actions #ledger-csv{margin-left:auto;font-size:14px}

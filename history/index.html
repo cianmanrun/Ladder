@@ -6,7 +6,7 @@
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
-<link rel="stylesheet" href="../style.css?v=bo14"></head>
+<link rel="stylesheet" href="../style.css?v=bo16"></head>
 <body data-root="../"><header class="top wrap"><a class="logo" href="../"><img src="../img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../history/" aria-current="page">Activity</a><a href="../proof/">Proof</a><a href="../rules/">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
@@ -15,7 +15,7 @@
 <section class="lead"><h1>Activity</h1><p>Follow both BurnOne wallets on Solana. Each entry links to a finalized transaction.</p></section><section id="ledger" data-wallet="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" data-start-slot="486182878" data-extra="Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" data-size="12">
 <div class="ledger-head"><h2>Buybacks &amp; Burns</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" href="https://solscan.io/account/GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq">GrVpM…Gt9jq</a><span>Wallet 2 <a href="https://solscan.io/account/Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" title="Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" target="_blank" rel="noopener noreferrer">Cj2xZ…QSnaL</a></span></div></div>
 <div id="totals" class="facts" hidden></div>
-<div id="filters" role="group" aria-label="Activity type" hidden><button aria-pressed="true">All</button><button aria-pressed="false">Buyback</button><button aria-pressed="false">Burn</button></div>
+<div class="ledger-actions"><select id="wallet-filter" aria-label="Filter activity by wallet"><option value="-1">Both wallets</option><option value="0">Wallet 1 · Reserve</option><option value="1">Wallet 2 · GMGN</option></select><div id="filters" role="group" aria-label="Activity type" hidden><button aria-pressed="true">All</button><button aria-pressed="false">Buyback</button><button aria-pressed="false">Burn</button></div><button class="text" id="ledger-csv" disabled>Export all CSV</button></div>
 <p id="sync" role="status">Checking the official mint…</p>
 <div id="entries"></div>
 <div id="pager" hidden><button>Previous</button><span></span><button>Next</button></div>
@@ -24,7 +24,7 @@
 <section><h2>What counts as evidence?</h2><ol class="steps">
 <li><b>Launch</b><span>A successful creation transaction identifies the mint and its initial supply.</span></li>
 <li><b>Creator fees</b><span>Confirmed transfers must link the fee source to a project reserve. An unrelated deposit does not count.</span></li>
-<li><b>Buyback</b><span>Tracked wallets must spend SOL or wrapped SOL and receive $BURNONE on Pump.fun or PumpSwap. This includes GMGN orders with a verifiable Pump swap. Totals include swap fees and exclude network fees and account rent. Separate tips, interface fees and unsupported routes are excluded.</span></li>
+<li><b>Buyback</b><span>The launch purchase is excluded. Tracked wallets must spend SOL or wrapped SOL and receive $BURNONE on Pump.fun or PumpSwap. This includes GMGN orders with a verifiable Pump swap. Totals include swap fees and exclude network fees and account rent. Separate tips, interface fees and unsupported routes are excluded.</span></li>
 <li><b>Burn</b><span>A tracked wallet must sign a successful SPL burn of its own $BURNONE. Transfers and burns by other holders are excluded.</span></li>
 </ol><div class="linkbar"><a href="../proof/">Check a burn</a><a href="../rules/">Read the method</a></div></section></main>
 
@@ -32,6 +32,6 @@
 <script type="module" src="../common.js?v=bo7"></script>
 <script type="module" src="../official.js?v=bo13"></script>
 
-<script type="module" src="../activity.js?v=bo13"></script>
+<script type="module" src="../activity.js?v=bo16"></script>
 
 </body></html>
