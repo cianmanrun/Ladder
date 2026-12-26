@@ -22,12 +22,12 @@ def page(path,title,body,active='',module=''):
     write(path+'index.html',f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>{html.escape(title)}{' · BurnOne' if path else ''}</title>
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo8"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo9"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
@@ -36,8 +36,9 @@ def page(path,title,body,active='',module=''):
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="{p}common.js?v=bo7"></script>
 <script type="module" src="{p}official.js?v=bo7"></script>
-{f'<script type="module" src="{p}{module}.js?v=bo8"></script>' if module else ''}
+{f'<script type="module" src="{p}{module}.js?v=bo9"></script>' if module else ''}
 {f'<script type="module" src="{p}activity.js?v=bo8"></script>' if 'id="ledger"' in body else ''}
+{f'<script type="module" src="{p}registry.js?v=bo9"></script>' if 'data-protocol=' in body else ''}
 </body></html>""")
 
 def form(name,placeholder,button):
@@ -63,11 +64,17 @@ def launch_list(home=False):
     body='<p>No coins have launched through BurnOne yet.</p>'
     if rows:
         body='<table><thead><tr><th>Project</th><th>Symbol</th><th>Mint</th><th>Launch slot</th></tr></thead><tbody>'+''.join(rows[:6] if home else rows)+'</tbody></table>'
-    return f'<section id="launches"><div class="heading"><h2>{heading}</h2>{action}</div>{body}</section>'
+    body='<p>Checking finalized launches…</p>' if not rows else body
+    if home: action='<a href="@/coins/">View all coins</a>'
+    return f'<section id="launches" data-protocol="{asset["reserveWallet"]}"><div class="heading"><h2>{heading}</h2>{action}</div><div id="launch-records">{body}</div><p id="registry-status" role="status"></p></section>'
+approval="""<div id="wallets" class="linkbar"></div><p id="send-status" role="status"></p><div id="receipt" class="linkbar"></div><button id="release" hidden class="text">Clear expired local receipt</button>
+<div class="linkbar"><button id="connect">Connect wallet</button><button id="execute" disabled>Publish &amp; prepare launch</button>
+<button id="approve" hidden>Review in wallet</button><button id="cancel" hidden class="plain">Stop</button>
+<button id="back" class="plain">Close</button></div>"""
 guide="""<section><div class="heading"><h2>How it works</h2><a href="@/rules/">Read the rules</a></div>
-<p class="sub">The proposed strategy for new coins. Mainnet execution is not active.</p>
+<p class="sub">Launch on Pump.fun with two fee recipients. Each reserve owner must activate their own strategy separately.</p>
 <ol class="steps">
-<li><b>Collect creator fees.</b><span>Trades generate fees in SOL. The proposed split sends 80% to the coin’s own reserve and 20% to the protocol reserve.</span></li>
+<li><b>Collect creator fees.</b><span>Trades generate fees in SOL. BurnOne launches lock 80% of creator rewards to the coin reserve and 20% to the protocol reserve. Distribution is a separate transaction.</span></li>
 <li><b>Buy on the way down.</b><span>Each drawdown sets a budget for a buyback. A deeper drawdown unlocks a larger share of the remaining SOL.</span></li>
 <li><b>Burn on recovery.</b><span>When the price recovers, the plan retires tokens from the buyback wallet in stages. The remaining supply sets a new dollar target.</span></li>
 <li><b>Check the result.</b><span>Compare the supply before and after a burn. Holders keep the same number of tokens and own a larger fraction of the remaining supply.</span></li>
@@ -78,7 +85,7 @@ preview="""<aside class="coin-preview" aria-label="Coin preview">
 <div><strong id="preview-name">Your coin</strong><span id="preview-ticker">$TICKER</span></div></div>
 <p id="preview-description" hidden></p>
 <dl><div><dt>Initial supply</dt><dd>1,000,000,000</dd></div><div><dt>First buy</dt><dd id="preview-buy">0 SOL</dd></div><div><dt>Planned reserve</dt><dd>0.01 SOL</dd></div></dl>
-<p>Check your artwork and details here before exporting your plan.</p></aside>"""
+<p>Review before publishing. You can save a private draft or continue to your wallet.</p></aside>"""
 lab="""<div class="lab">
 <div class="readout"><div><small>Valuation at $1 <span class="model-tag">/ Supply model</span></small><strong id="target" aria-live="polite">$750,000,000</strong></div><div class="tabs" id="presets" aria-label="Burned supply"><button data-burn="0">0%</button><button data-burn="25" aria-pressed="true">25%</button><button data-burn="50">50%</button><button data-burn="90">90%</button></div></div>
 <div class="plot" id="plot"></div>
@@ -112,6 +119,9 @@ page('coins/','Coins',"""<section class="lead"><h1>Coins</h1><p>Browse coins lau
 <p>Saved only in this browser. Add a coin from its comparison page.</p><div id="watch"></div></section>
 """,'Coins')
 page('coin/','Coin comparison',"""<section class="lead"><a href="@/coins/">All coins</a><h1 id="title">Coin comparison</h1><p class="hash" id="address"></p><div class="linkbar" id="tools"></div></section>
+<section id="distribution" data-protocol="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" hidden><h2>Creator rewards</h2>
+<p>80% to the coin reserve · 20% to BurnOne</p><div id="reserve-link" class="linkbar"></div><div class="linkbar"><button id="distribute">Distribute creator fees</button></div></section>
+<dialog id="review"><h2>Distribute creator fees</h2><p>Anyone can trigger the fixed allocation. You pay network and account fees. The recipients are set on-chain.</p>"""+approval+"""</dialog>
 <section id="current"><h2>One dollar per token</h2><div id="result" role="status">Reading supply and price…</div></section>
 <section class="row"><div><h2>Your share</h2><p>Check a public wallet’s balance across token accounts. No connection or signature.</p></div><div>"""+form("balance","Solana wallet address","Check my share")+"""<div id="share"></div><div id="impact" hidden><label for="retire">Hypothetical supply burn <output id="pct">10%</output></label><input class="slider" id="retire" type="range" min="0" max="99" value="10"><div id="change"></div><p>Assumes your balance stays fixed and all retired tokens come from other accounts.</p></div></div></section>
 <section><h2>Supply and price</h2><p class="sub">We multiply the USD price by the full on-chain supply. This may differ from a circulating market cap. Liquidity, fees and changes in demand affect the price you can trade at.</p></section>"""+finder,"Coins","coin")
@@ -128,29 +138,35 @@ page("rules/","Rules","""<section class="lead"><h1>What changes at $1?</h1><p>A 
 <ol class="steps"><li><b>Start with 1 billion.</b><span>At a fixed $250 million valuation, one token is worth $0.25.</span></li>
 <li><b>Retire half.</b><span>With 500 million tokens left, that same valuation implies $0.50 per token.</span></li>
 <li><b>Retire three quarters.</b><span>With 250 million left, a $250 million valuation implies $1. The market can also reprice the token downward.</span></li></ol>"""+lab+"""</section>"""+guide.replace('<a href="@/rules/">Read the rules</a>','<a href="@/launch/">Launch a coin</a>')+"""
-<section><h2>Follow one SOL.</h2><p class="sub">Try a creator fee amount to see how the proposed budget changes across four dips. This calculation assumes no deposits between dips and excludes network fees.</p>
+<section><h2>Follow one SOL.</h2><p class="sub">Try a creator fee amount to see how the coin’s share changes across four dips. This calculation assumes no deposits between dips and excludes network fees.</p>
 <div class="line"><input id="budget" aria-label="Creator fees in SOL" inputmode="decimal" value="1" maxlength="18"><button id="budget-reset">Reset to 1 SOL</button></div><div id="fee-model" aria-live="polite"></div>
 </section>
-<section><h2>Proposed execution rules</h2><ol class="steps">
-<li><b>Buyback budget</b><span>Track the highest observed price in the current cycle. On the first crossing of 10%, 20%, 30% and 40% below that high, budget the same percentage of the remaining spendable SOL. Leave network costs aside. A threshold can fire only once per cycle.</span></li>
-<li><b>Recovery</b><span>Measure the rebound from the lowest observed price back toward the reference high. At halfway, burn half the acquired inventory. At the previous high, retire the balance. Do not sell the inventory.</span></li>
+<section><h2>Execution rules</h2><p class="sub">The operator reads the Pump bonding curve or its canonical PumpSwap pool about every 15 seconds. The strategy uses the token price in SOL. USD chart levels are visual references.</p><ol class="steps">
+<li><b>Buyback budget</b><span>Each 10%, 20%, 30% and 40% decline from the cycle high unlocks one purchase of 10%, 20%, 30% and 40% of the remaining budget respectively. The budget is the smaller of the authorized amount left and the SOL balance above 0.01 SOL. A gap through several levels triggers at most one purchase per check. The price must still qualify after settlement.</span></li>
+<li><b>Recovery</b><span>Measure the rebound from the lowest observed price back toward the reference high. For example, after a drop from 100 to 60, burn half the tracked units at 80. At 100, burn everything left in the strategy. A direct jump to 100 skips the intermediate burn. Unrelated token deposits are excluded. Do not sell the inventory.</span></li>
 <li><b>Reset</b><span>After a full recovery, start tracking a fresh high. A deeper low resets the recovery distance, without repeating a completed burn or buy tier. No fees means no new funding.</span></li>
-<li><b>What is live?</b><span>The test token chart, public token lookups, supply calculator and transaction checks are available. Launches, fee routing and automated orders are not enabled. The official ticker is $BURNONE. Its contract address has not been announced. The test token shown on the homepage is a separate asset.</span></li>
+<li><b>When orders wait</b><span>The operator skips orders smaller than 0.0001 SOL, larger than 1% of quote depth or failing price and balance checks. It waits for finality before processing another order. A failed or ambiguous transaction needs reconciliation. Running the website alone cannot trade.</span></li>
+<li><b>What is live?</b><span>The test token chart, public token lookups, supply calculator and transaction checks are available. The launch form requests wallet approval on Solana mainnet. A launch locks fee recipients. Each reserve owner runs the strategy independently. The public feed reports finalized actions only. Market previews are excluded.</span></li>
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
 </ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>For each sample, we read total outstanding supply from a finalized Solana mint account. The black line multiplies that supply by the latest recent Jupiter close or a timestamped GeckoTerminal swap. If there is no recent trade, a DEX Screener quote observed near the block time is marked as a quote. The orange line multiplies the same supply by $1. This total-supply valuation can differ from circulating market cap. Both lines use one continuous USD scale. Log shows each power of ten. Linear shows equal dollar intervals starting at zero. Both lines meet only when the price is $1.<p>For the selected test mint, the creation transaction shows that minting was disabled. We take the earliest finalized supply reading and add back confirmed burns after each earlier candle close. These are lower bounds because some burns may be missing. We multiply that supply by the historical USD close for the black line and by $1 for the orange line. Open Source on an earlier point for the signed transaction IDs.</p><p>Between identical supply readings we can also use completed market candles. The last point always uses a direct observation. A gap longer than 30 minutes or one full candle, whichever is longer, breaks the line. The price divided by $1 is the fraction of the target, even when supply is uncertain.</p></div></section>
-<section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. The project has no verified burns or buybacks yet.</p></div></section>""",'Rules','rules')
+<section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. Project transactions appear in Activity.</p></div></section>""",'Rules','rules')
 page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a coin</h1>
-<p class="intro">Prepare a launch with one billion tokens. Review the fee split and save your plan locally.</p>
+<p class="intro">Create one billion tokens on Pump.fun. Launch on Solana with a fixed 80 / 20 creator fee split.</p>
 <form id="plan" novalidate>
 <div class="who"><button type="button" id="pick"><span>Choose image</span><img id="picture" alt="Token artwork" hidden></button><input type="file" id="file" hidden accept="image/png,image/jpeg,image/gif,image/webp">
 <div><label>Name<input id="name" maxlength="24" autocomplete="off"></label><label>Ticker<input id="symbol" maxlength="10" autocomplete="off"></label></div></div>
 <label>Description <small>Optional</small><textarea id="description" maxlength="200" rows="3"></textarea></label>
 <div class="two"><label>X link <small>Optional</small><input type="url" id="social" placeholder="https://x.com/"></label><label>First buy in SOL <small>Optional</small><input id="first" inputmode="decimal" placeholder="0"></label></div>
-<div class="bill"><div>Planned reserve <strong>0.01 SOL</strong></div><div>Your first buy <strong id="buy">0 SOL</strong></div><div>Total before network and creation fees <strong id="cost">0.01 SOL</strong></div></div>
-<button>Review launch plan</button><p id="plan-msg" role="status"></p></form>
-<p class="sub">Planning only. No wallet request, payment or token issuance. Artwork stays on your device.</p></div>"""+preview+"""</section>
-<section><h2>Where creator fees would go</h2><div class="split"><div>80%</div><div>20%</div></div><div class="two"><div><b>Coin reserve</b><p>Buy back this coin on drawdowns and retire inventory during recoveries.</p></div><div><b>Protocol reserve</b><p>Fund the protocol’s own strategy. The proposed split leaves no direct creator payout.</p></div></div></section>"""+guide+"""
-<dialog id="review"><h2>Launch plan</h2><div id="review-data"></div><p>This export is a local draft. It does not create a token or configure fees on-chain.</p><div class="linkbar"><button id="download">Export JSON</button><button id="back" class="plain">Edit plan</button></div></dialog>""","Launch","launch")
+<label>Coin reserve wallet<input id="reserve" autocomplete="off" spellcheck="false" maxlength="44" placeholder="Separate Solana public address"></label>
+<p class="sub">Use a separate wallet you control. It receives the 0.01 SOL deposit and 80% of distributed creator rewards. The split cannot be edited after launch. Never enter a private key.</p>
+<div class="bill"><div>Coin reserve <strong>0.01 SOL</strong></div><div>Your first buy <strong id="buy">0 SOL</strong></div><div>Total before network and creation fees <strong id="cost">0.01 SOL</strong></div></div>
+<button type="submit">Review launch</button><p id="plan-msg" role="status"></p></form>
+<p class="sub">Publishing sends your artwork and metadata to Arweave permanently. Wallet approval is required for transactions. A new address table costs additional rent even if you cancel the launch. Allow about 0.04 SOL plus your first buy. Review the exact simulation in your wallet.</p></div>"""+preview+"""</section>
+<section><h2>Where creator fees go</h2><div class="split"><div>80%</div><div>20%</div></div><div class="two"><div><b>Coin reserve</b><p>The owner runs a separate <a href="https://github.com/cianmanrun/Ladder/blob/main/OPERATOR.md" rel="noopener" target="_blank">reserve operator</a>. Fee distribution can also be triggered on the coin page.</p></div><div><b>Protocol reserve</b><p>The BurnOne reserve receives the other 20%. There is no separate creator payout.</p></div></div></section>"""+guide+"""
+<dialog id="review"><h2>Review launch</h2><div id="review-data"></div>
+<p id="destinations"></p>
+<p>Solana mainnet · 80 / 20 fee split. Publishing makes the metadata public even if you cancel later. When needed, approve an address table first, then the launch. Table rent is charged separately.</p>
+<button id="download" class="text">Export JSON draft</button>"""+approval+"""</dialog>""","Launch","launch")
 page('history/','Activity',"""
 <section class="lead"><h1>Activity</h1><p>Follow the BurnOne reserve on Solana. Each entry links to a finalized transaction.</p></section>"""+ledger(True)+"""
 <section><h2>What counts as evidence?</h2><ol class="steps">

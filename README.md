@@ -20,9 +20,9 @@ Run `python tools/hot.test.py` with Chrome and Playwright to test switching with
 - Coins reads Solana mint data and DEX Screener prices on demand. Valuation uses total outstanding supply, which can differ from circulating market cap. A saved watchlist is local to the browser. Public wallet lookups label any fallback limited to a single associated account.
 - Proof checks finalized Solana transactions for successful SPL Token and Token-2022 burn instructions, including inner instructions. A burn alone cannot prove who funded the purchase.
 - The reserve address in tools/asset.json is public. The homepage and Activity read its finalized SOL balance independently of the official mint. Once configured, the official mint activates a paged history scan, a Solana logs subscription and six-second polling while the page is visible. Each new visitor scans from recent to older transactions. Totals are partial until the scan finishes. Only signed direct Pump.fun and PumpSwap SOL buys and project-owned SPL burns are counted. Deposits are not purchases. SWAP costs include exchange fees, excluding network and account creation costs. The feed is read-only. Run `node tools/ledger.test.mjs` to check the parser. The test token is used for market display only. Arbitrary searches, exported plans and locally saved mints are never counted as project events.
-- Launch prepares a local JSON plan. No official mint is configured, no wallet is connected and no issuance, signing, trading, fee routing or automated burn runs on this static site. The X action shares the site.
+- Launch builds a Pump mainnet transaction in the browser. See [launch and operator notes](OPERATOR.md) before signing. The wallet approves the public actions. GitHub Pages holds no project keys and runs no trading process.
 
-Live requests go directly from the browser to public data services. Network errors and limits can make individual readings unavailable. No private keys are required.
+Live requests go directly from the browser to public data services. Network errors and limits can make individual readings unavailable. Reading data never requires a wallet. Never paste a secret into the site.
 
 ## Chart data
 
@@ -36,7 +36,7 @@ GeckoTerminal supplies the selected pool trades. Dots are placed on candle close
 
 ## Launch directory
 
-Only add a launch to tools/launches.json after independently confirming the successful project issuance, mint, transaction signature and finalized slot. Each entry has name, symbol, mint, signature and slot fields. This is a publisher-maintained list. The homepage shows the six newest launches. Coins includes the full directory and a separate private watchlist. A build rejects duplicate mints and the configured test market.
+The public list reads finalized transactions referencing the protocol reserve and checks the Pump creation, sharing configuration, shareholder allocations and funding. No token is added by saving a draft.
 
 ## Run and verify
 

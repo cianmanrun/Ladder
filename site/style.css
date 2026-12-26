@@ -1934,3 +1934,17 @@ dialog::backdrop {
   #ledger .facts b { font-size: 17px; text-align: right; }
   #ledger .facts small { flex-shrink: 0; }
 }
+
+#plan .sub { margin: -12px 0 0; font-size: 14px; }
+#review { width: 540px; max-width: min(540px,94vw); max-height: 90dvh; }
+#review .facts { gap: 15px; }
+#review .facts b { font-size: 19px; }
+#review p, #registry-status { font-size: 14px; }
+#review .linkbar:empty, #review p:empty, #registry-status:empty { display: none; }
+#review #destinations, #review #send-status { color: var(--ink); overflow-wrap: anywhere; }
+#review #download { margin-top: 16px; }
+#review button:disabled { opacity: .5; cursor: default; }
+#review .linkbar { gap: 10px; }
+#review #wallets button { overflow-wrap: anywhere; max-width: 100%; }
+#review #approve { background: #141414; color: white; }
+@media(max-width:600px){#review { padding:20px; } #review .facts { grid-template-columns: 1fr 1fr; }}

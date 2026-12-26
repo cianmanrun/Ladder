@@ -1,0 +1,28 @@
+{
+  "name": "burnone",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle": "node tools/bundle.mjs",
+    "test": "node --test tools/*.test.mjs"
+  },
+  "dependencies": {
+    "@pump-fun/pump-sdk": "4.3.2",
+    "@pump-fun/pump-swap-sdk": "2.2.0",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0",
+    "@wallet-standard/app": "1.1.1",
+    "bn.js": "5.2.5",
+    "bs58": "6.0.0",
+    "buffer": "6.0.3",
+    "esbuild": "0.28.2",
+    "process": "0.11.10",
+    "tweetnacl": "1.0.3",
+    "bigint-buffer": "file:./client/unsigned"
+  },
+  "overrides": {
+    "toml": "5.0.1",
+    "uuid": "11.1.1"
+  }
+}

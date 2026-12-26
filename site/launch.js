@@ -1,4 +1,5 @@
-import { $, facts } from './common.js?v=bo7'
+import { session } from './session.js?v=bo9'
+import { $, facts, valid } from './common.js?v=bo7'
 const val = (id) => $(id).value.trim(),
   message = (s) => ($('plan-msg').textContent = s)
 let image = '',
@@ -44,13 +45,18 @@ $('file').onchange = async () => {
     ctx.fillRect(0, 0, 512, 512)
     ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 512, 512)
     im.close()
-    image = c.toDataURL('image/jpeg', 0.92)
+    for (const quality of [0.92,0.82,0.68,0.50,0.32]) {
+      image = c.toDataURL('image/jpeg', quality)
+      if (image.length < 128000) break
+    }
+    if (image.length >= 128000) throw Error('Oversize')
     $('preview-image').src = image
     $('preview-image').hidden = false
     $('picture').src = image
     $('picture').hidden = false
     message('')
   } catch {
+    image=''
     message('Cannot read this image. Try another file.')
   } finally {
     $('pick').disabled = false
@@ -74,7 +80,8 @@ $('plan').onsubmit = (e) => {
   const n = amount()
   if (n === null) return fail('first', 'First buy must be between 0 and 20 SOL with at most nine decimals.')
   draft = {
-    format: 'burnone-plan/1',
+    format: 'burnone-plan/2',
+    reserve: val('reserve'),
     status: 'draft',
     name: val('name'),
     symbol: val('symbol'),
@@ -96,6 +103,11 @@ $('plan').onsubmit = (e) => {
     ['Supply', '1 billion'],
     ['Creator fees', '80 / 20'],
   ])
+  $('destinations').textContent='Coin reserve · '+(draft.reserve || 'Enter a public address to publish')+' · Protocol reserve · GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq'
+  if (!localStorage.getItem('burnone.pending.v1')) {
+    $('send-status').textContent=''
+    $('receipt').replaceChildren()
+  }
   $('review').showModal()
 }
 $('back').onclick = () => $('review').close()
@@ -106,3 +118,11 @@ $('download').onclick = () => {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 3000)
 }
+
+let attempt, fingerprint
+session(async (sdk,w,ui)=>{
+  if(!draft || !valid(draft.reserve)) throw Error('Close this window and enter a valid reserve wallet address.')
+  const key=String(w.user)+JSON.stringify(draft)
+  if(fingerprint!==key){ attempt={};fingerprint=key }
+  await sdk.launch(w,draft,ui,attempt)
+})
