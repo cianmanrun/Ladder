@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>BurnOne · The $1 Experiment</title>
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="./img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/geist.woff2">
-<link rel="stylesheet" href="./style.css?v=bo8"></head>
+<link rel="stylesheet" href="./style.css?v=bo9"></head>
 <body data-root="./"><header class="top wrap"><a class="logo" href="./"><img src="./img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main"><a href="./launch/">Launch</a><a href="./coins/">Coins</a><a href="./history/">Activity</a><a href="./proof/">Proof</a><a href="./rules/">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
@@ -43,11 +43,11 @@
 <p id="next-level"></p>
 <p class="scale-note"><span id="axis-note">Both lines use the same on-chain supply.</span> <a href="./rules/#cap-method">Method</a></p>
 </aside></section>
-<section id="launches"><div class="heading"><h2>Launched on BurnOne</h2><a href="./launch/">Launch a coin</a></div><p>No coins have launched through BurnOne yet.</p></section><section id="find" class="row"><div><h2>How far is your coin from $1?</h2><p>Compare a Solana token using its current supply and market price.</p></div>
+<section id="launches" data-protocol="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq"><div class="heading"><h2>Launched on BurnOne</h2><a href="./coins/">View all coins</a></div><div id="launch-records"><p>Checking finalized launches…</p></div><p id="registry-status" role="status"></p></section><section id="find" class="row"><div><h2>How far is your coin from $1?</h2><p>Compare a Solana token using its current supply and market price.</p></div>
 <div><form id="lookup" class="line"><input required maxlength="96" autocomplete="off" aria-label="Paste a Solana mint address" placeholder="Paste a Solana mint address" spellcheck="false"><button>Check coin</button></form><p class="status" role="status" id="lookup-status"></p><div class="quick">Use the token’s Solana mint address, not a pool or wallet address.</div></div></section><section><div class="heading"><h2>How it works</h2><a href="./rules/">Read the rules</a></div>
-<p class="sub">The proposed strategy for new coins. Mainnet execution is not active.</p>
+<p class="sub">Launch on Pump.fun with two fee recipients. Each reserve owner must activate their own strategy separately.</p>
 <ol class="steps">
-<li><b>Collect creator fees.</b><span>Trades generate fees in SOL. The proposed split sends 80% to the coin’s own reserve and 20% to the protocol reserve.</span></li>
+<li><b>Collect creator fees.</b><span>Trades generate fees in SOL. BurnOne launches lock 80% of creator rewards to the coin reserve and 20% to the protocol reserve. Distribution is a separate transaction.</span></li>
 <li><b>Buy on the way down.</b><span>Each drawdown sets a budget for a buyback. A deeper drawdown unlocks a larger share of the remaining SOL.</span></li>
 <li><b>Burn on recovery.</b><span>When the price recovers, the plan retires tokens from the buyback wallet in stages. The remaining supply sets a new dollar target.</span></li>
 <li><b>Check the result.</b><span>Compare the supply before and after a burn. Holders keep the same number of tokens and own a larger fraction of the remaining supply.</span></li>
@@ -63,6 +63,7 @@
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="./rules/">Method</a><a href="./proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="./common.js?v=bo7"></script>
 <script type="module" src="./official.js?v=bo7"></script>
-<script type="module" src="./market.js?v=bo8"></script>
+<script type="module" src="./market.js?v=bo9"></script>
 <script type="module" src="./activity.js?v=bo8"></script>
+<script type="module" src="./registry.js?v=bo9"></script>
 </body></html>
