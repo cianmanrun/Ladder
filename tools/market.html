@@ -1,15 +1,27 @@
-<div class="trading" id="trading" data-mint="TOKEN">
+<div class="trading" id="trading" data-mint="TOKEN" data-burns="BURNS">
 <div class="asset-line"><span><b id="ticker">$SYMBOL</b> / USD</span><span class="badge">Test token</span><a id="market-link" href="https://dexscreener.com/solana/TOKEN" target="_blank" rel="noopener">Market</a></div>
 <div class="readout"><div class="quote"><strong id="last-price">Reading…</strong><span id="delta"></span><a id="shortcut" href="#milestones"></a></div>
 <div class="tabs" id="period" aria-label="Price history"><button data-window="1h">1H</button><button data-window="6h">6H</button><button data-window="24h" aria-pressed="true">24H</button><button data-window="7d">7D</button></div></div>
+<div class="chart-actions"><div class="tabs" id="kind"><button data-style="area" aria-pressed="true">Area</button><button data-style="candles" aria-pressed="false">Candles</button></div>
+<div class="overlays"><button id="trades" aria-pressed="true">Trades</button><button id="levels" aria-pressed="true">Levels</button></div></div>
 <div id="series" tabindex="0" role="group" aria-label="USD price history. Use arrow keys to inspect closes."><div id="trace"></div><output id="cursor" hidden></output></div>
+<div class="mark-key"><span id="trade-key" hidden><i></i>Buy <i></i>Sell</span><span id="burn-key" hidden>▬ Verified burn</span><span id="level-key" hidden>Drawdown from range high</span></div>
+<div id="trade-info" aria-live="polite">Loading pool trades…</div>
 <div class="sourcebar"><span id="series-status" role="status">Loading market history…</span><button id="refetch" class="text">Refresh</button></div>
 <div class="market-facts"><div><small>Market cap</small><b id="market-cap">…</b></div><div><small>24h volume</small><b id="day-volume">…</b></div><div><small>Total supply</small><b id="live-supply">…</b></div></div>
-<div class="sourcebar"><a href="@/coin/?mint=TOKEN">Inspect this token</a><span id="market-source">DEX Screener · Solana</span></div>
+<div class="sourcebar"><a href="@/coin/?mint=TOKEN">Inspect this token</a><span id="market-source">Volume from DEX Screener</span></div>
 </div></div>
-<aside id="milestones" class="path" aria-label="Price milestones">
-<div class="heading"><h2>Road to $1</h2><span id="road-symbol">$SYMBOL</span></div>
-<div id="gauge"></div>
+<aside id="milestones" class="path" aria-label="Capitalization comparison">
+<div class="heading"><h2>The $1 crossing</h2><span id="road-symbol">$SYMBOL</span></div>
+<p>When the two lines meet, one token is worth $1.</p>
+<div class="duo-labels">
+<div><small>Market cap</small><b id="cap-now">…</b></div>
+<div><small>Market cap at $1</small><b id="cap-one">…</b></div>
+</div>
+<div class="scale-toggle"><span id="cap-window"></span><div class="tabs" id="cap-mode"><button data-scale="log" aria-pressed="true">Log</button><button data-scale="linear" aria-pressed="false">Linear</button></div></div>
+<div id="gauge" tabindex="0" role="group" aria-label="Market cap and market cap at one dollar, in USD. Inspect samples with arrow keys.">Reading supply…</div>
+<div class="sourcebar"><span id="cap-time">Waiting for a matched price and supply</span><a id="cap-slot" target="_blank" rel="noopener" hidden>Slot</a></div>
 <div class="ruler-info"><div><small>Price / $1</small><b id="progress">…</b></div><div><small>To reach $1</small><b id="multiple">…</b></div></div>
-<p id="next-level"></p><p class="scale-note">Log scale · Each major step is 10×.</p>
+<p id="next-level"></p>
+<p class="scale-note">Both lines use the same on-chain total supply. The orange line moves only when supply changes. <a href="@/rules/#cap-method">Method</a></p>
 </aside></section>

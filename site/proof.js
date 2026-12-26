@@ -1,4 +1,4 @@
-import { $, valid, abbr, esc, link, rpc, table } from './common.js?v=od3'
+import { $, valid, abbr, esc, link, rpc, table } from './common.js?v=od4'
 const form = $('verify'),
   input = form.querySelector('input'),
   submit = form.querySelector('button')

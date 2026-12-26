@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>The One Dollar Experiment · One Dollar</title>
 <meta name="description" content="The One Dollar Experiment. Explore how token supply changes the valuation at $1, compare Solana tokens and check burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="./img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/geist.woff2">
-<link rel="stylesheet" href="./style.css?v=od3"></head>
+<link rel="stylesheet" href="./style.css?v=od4"></head>
 <body data-root="./"><header class="top wrap"><a class="logo" href="./"><img src="./img/mark.svg" alt="" width="32" height="32">One Dollar</a>
 <nav id="nav" aria-label="Main"><a href="./launch/">Launch</a><a href="./coins/">Coins</a><a href="./history/">Activity</a><a href="./proof/">Proof</a><a href="./rules/">Rules</a></nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><a class="ca sampled" title="Test CA · FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump" href="https://solscan.io/token/FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump" target="_blank" rel="noopener"><span>Test CA</span><b>FYga…pump</b></a>
 <a class="primary" href="./#find">Check a coin</a><button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
@@ -15,20 +15,32 @@
 <h1>Can a coin burn<br>its way to <em>$1?</em></h1>
 <p class="intro">One billion tokens. One dollar each. What if creator fees funded buybacks during dips and those tokens were burned on recovery?</p>
 <div class="linkbar"><a href="launch/">Launch a coin</a><a href="coins/">Explore coins</a><a href="rules/">How it works</a></div>
-<div class="trading" id="trading" data-mint="FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump">
+<div class="trading" id="trading" data-mint="FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump" data-burns="">
 <div class="asset-line"><span><b id="ticker">$JELLYT</b> / USD</span><span class="badge">Test token</span><a id="market-link" href="https://dexscreener.com/solana/FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump" target="_blank" rel="noopener">Market</a></div>
 <div class="readout"><div class="quote"><strong id="last-price">Reading…</strong><span id="delta"></span><a id="shortcut" href="#milestones"></a></div>
 <div class="tabs" id="period" aria-label="Price history"><button data-window="1h">1H</button><button data-window="6h">6H</button><button data-window="24h" aria-pressed="true">24H</button><button data-window="7d">7D</button></div></div>
+<div class="chart-actions"><div class="tabs" id="kind"><button data-style="area" aria-pressed="true">Area</button><button data-style="candles" aria-pressed="false">Candles</button></div>
+<div class="overlays"><button id="trades" aria-pressed="true">Trades</button><button id="levels" aria-pressed="true">Levels</button></div></div>
 <div id="series" tabindex="0" role="group" aria-label="USD price history. Use arrow keys to inspect closes."><div id="trace"></div><output id="cursor" hidden></output></div>
+<div class="mark-key"><span id="trade-key" hidden><i></i>Buy <i></i>Sell</span><span id="burn-key" hidden>▬ Verified burn</span><span id="level-key" hidden>Drawdown from range high</span></div>
+<div id="trade-info" aria-live="polite">Loading pool trades…</div>
 <div class="sourcebar"><span id="series-status" role="status">Loading market history…</span><button id="refetch" class="text">Refresh</button></div>
 <div class="market-facts"><div><small>Market cap</small><b id="market-cap">…</b></div><div><small>24h volume</small><b id="day-volume">…</b></div><div><small>Total supply</small><b id="live-supply">…</b></div></div>
-<div class="sourcebar"><a href="./coin/?mint=FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump">Inspect this token</a><span id="market-source">DEX Screener · Solana</span></div>
+<div class="sourcebar"><a href="./coin/?mint=FYgaJcuqXyL7RWdpgUHcxc2Lx74hDUyhuvEAAMv8pump">Inspect this token</a><span id="market-source">Volume from DEX Screener</span></div>
 </div></div>
-<aside id="milestones" class="path" aria-label="Price milestones">
-<div class="heading"><h2>Road to $1</h2><span id="road-symbol">$JELLYT</span></div>
-<div id="gauge"></div>
+<aside id="milestones" class="path" aria-label="Capitalization comparison">
+<div class="heading"><h2>The $1 crossing</h2><span id="road-symbol">$JELLYT</span></div>
+<p>When the two lines meet, one token is worth $1.</p>
+<div class="duo-labels">
+<div><small>Market cap</small><b id="cap-now">…</b></div>
+<div><small>Market cap at $1</small><b id="cap-one">…</b></div>
+</div>
+<div class="scale-toggle"><span id="cap-window"></span><div class="tabs" id="cap-mode"><button data-scale="log" aria-pressed="true">Log</button><button data-scale="linear" aria-pressed="false">Linear</button></div></div>
+<div id="gauge" tabindex="0" role="group" aria-label="Market cap and market cap at one dollar, in USD. Inspect samples with arrow keys.">Reading supply…</div>
+<div class="sourcebar"><span id="cap-time">Waiting for a matched price and supply</span><a id="cap-slot" target="_blank" rel="noopener" hidden>Slot</a></div>
 <div class="ruler-info"><div><small>Price / $1</small><b id="progress">…</b></div><div><small>To reach $1</small><b id="multiple">…</b></div></div>
-<p id="next-level"></p><p class="scale-note">Log scale · Each major step is 10×.</p>
+<p id="next-level"></p>
+<p class="scale-note">Both lines use the same on-chain total supply. The orange line moves only when supply changes. <a href="./rules/#cap-method">Method</a></p>
 </aside></section>
 <section id="launches"><div class="heading"><h2>Launched on One Dollar</h2><a href="./launch/">Launch a coin</a></div><p>No coins have launched through One Dollar yet.</p></section><section id="find" class="row"><div><h2>How far is your coin from $1?</h2><p>Compare a Solana token using its current supply and market price.</p></div>
 <div><form id="lookup" class="line"><input required maxlength="96" autocomplete="off" aria-label="Paste a Solana mint address" placeholder="Paste a Solana mint address" spellcheck="false"><button>Check coin</button></form><p class="status" role="status" id="lookup-status"></p><div class="quick">Use the token’s Solana mint address, not a pool or wallet address.</div></div></section><section><div class="heading"><h2>How it works</h2><a href="./rules/">Read the rules</a></div>
@@ -41,6 +53,6 @@
 </ol></section>
 <section class="row"><div><h2>Check a burn.</h2><p>A transfer and a burn are different. Verify the mint, amount and authority in a finalized Solana transaction.</p></div><div><a href="proof/">Verify a burn on Solana</a><p>Only a successful burn reduces supply. A burn alone cannot prove a price change.</p><a href="history/">View project activity</a></div></section></main>
 <footer class="wrap"><span>The One Dollar Experiment</span><div><a href="./rules/">Method</a><a href="./proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
-<script type="module" src="./common.js?v=od3"></script>
-<script type="module" src="./market.js?v=od3"></script>
+<script type="module" src="./common.js?v=od4"></script>
+<script type="module" src="./market.js?v=od4"></script>
 </body></html>

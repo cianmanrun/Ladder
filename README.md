@@ -2,7 +2,7 @@
 
 [Open the experiment](https://cianmanrun.github.io/Ladder/) · [Rules](https://cianmanrun.github.io/Ladder/rules/) · [Check a burn](https://cianmanrun.github.io/Ladder/proof/)
 
-The homepage tracks the test mint specified in tools/build.py. USD candles come from Jupiter with GeckoTerminal pool history as a fallback. The price ruler uses the latest close on a logarithmic scale. The percentage is the literal USD price divided by one dollar. The supply calculator under Rules uses one billion tokens and a hypothetical fixed valuation. A market can reprice at any time. The intersection is arithmetic, not a forecast or a guarantee of liquidity.
+The homepage tracks the test mint specified in tools/asset.json. USD candles come from Jupiter with GeckoTerminal pool history as a fallback. The two capitalization curves use identical supply samples and a shared axis. Log and linear scales are available. The percentage is the literal USD price divided by one dollar. The supply calculator under Rules uses one billion tokens and a hypothetical fixed valuation. A market can reprice at any time. The intersection is arithmetic, not a forecast or a guarantee of liquidity.
 
 ## What runs here
 
@@ -13,6 +13,14 @@ The homepage tracks the test mint specified in tools/build.py. USD candles come 
 - Launch prepares a local JSON plan. No official mint is configured, no wallet is connected and no issuance, signing, trading, fee routing or automated burn runs on this static site. The X action shares the site.
 
 Live requests go directly from the browser to public data services. Network errors and limits can make individual readings unavailable. No private keys are required.
+
+## Chart data
+
+On each refresh, the browser reads the finalized mint amount, gets the block time, and finds the latest preceding one-second Jupiter candle (maximum age 180 seconds). The black series is price times total supply and the orange series is total supply times one USD. Each point links to its slot. No historical point is created using a later supply figure. The test mint is separate from the launch list.
+
+The scheduled observations workflow writes an eight-day rolling series to the market-data branch. The target interval is ten minutes, subject to GitHub scheduling and data availability. Each row contains block time, slot, base units, decimals, quote bucket start and USD close. The checked-in snapshot allows initial rendering. If changing mints, reset the burns array, then run python tools/sample.py site/observations.json before rebuilding. The client ignores snapshots for any other mint.
+
+GeckoTerminal supplies the selected pool trades. Dots are placed on candle closes. Size, side and chart spacing determine which swaps are shown. Saved public trades cover temporary API outages. These do not count as protocol activity. Only finalized nonzero burns for the configured mint, checked from the burns signature list in tools/asset.json, can produce short bars. The reference levels are calculated from the visible price range and do not place orders.
 
 ## Launch directory
 
@@ -26,7 +34,7 @@ Use Python 3.11+ and Node 20+. The generated site is checked in and has no runti
 python -m http.server 8080 --bind 127.0.0.1 --directory site
 ```
 
-Open http://127.0.0.1:8080/. Edit the page templates in tools/build.py and the JavaScript, styles and assets in site/. The homepage chart layout is in tools/market.html. Set the test mint and symbol in tools/build.py before rebuilding.
+Open http://127.0.0.1:8080/. Edit the page templates in tools/build.py and the JavaScript, styles and assets in site/. The homepage chart layout is in tools/market.html. Set the test mint and symbol in tools/asset.json before rebuilding.
 
 ```sh
 python tools/build.py

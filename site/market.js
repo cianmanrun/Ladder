@@ -1,4 +1,5 @@
-import { $, request, supplyInfo, valid } from './common.js?v=od3'
+import { setWindow, readSample, addSample, cachedPool } from './cap-chart.js'
+import { $, request, valid, rpc } from './common.js?v=od4'
 const mint = $('trading').dataset.mint
 const windows = {
   '1h': ['1_MINUTE', 60, 60, 'minute', 1],
@@ -64,73 +65,6 @@ function line(x, y, end, b, color = '#ddd', width = 1, dash = '') {
     '"/>'
   )
 }
-function gauge() {
-  if (!price) return
-  const box = $('gauge'),
-    w = box.clientWidth,
-    h = box.clientHeight
-  if (!w || !h) return
-  const power = Math.log10(price),
-    floor = Math.min(-5, Math.floor(power) - 1),
-    ceiling = Math.max(0, Math.ceil(power))
-  const top = 27,
-    bottom = h - 26,
-    y = (k) => top + ((ceiling - k) * (bottom - top)) / (ceiling - floor),
-    pos = y(power)
-  const spine = Math.floor(w * 0.49),
-    width = Math.round(w * 0.135)
-  let s = line(spine, top, spine, bottom, '#ddd', 2) + line(spine, pos, spine, bottom, orange, 3)
-  for (let i = floor; i <= ceiling; i++) {
-    const py = y(i),
-      color = i <= power ? orange : '#141414'
-    const val = i === 0 ? '$1.00' : dollars(10 ** i)
-    s += line(spine - width, py, spine + width, py, color, i === 0 ? 3 : 1.5)
-    s += label(spine - width - 11, py + 5, val, 'end', color, i === 0 ? 21 : 14, i === 0 ? 650 : 500)
-    if (i === 0 && Math.abs(py - pos) > 32)
-      s += label(spine + width + 10, py + 4, 'TARGET', 'start', '#444', 11, 600)
-    if (i === ceiling) continue
-    for (let j = 2; j < 10; j++) {
-      const t = y(i + Math.log10(j)),
-        r = width * (j === 5 ? 0.66 : 0.33)
-      s += line(spine - r, t, spine + r, t, t > pos ? orange : '#bbb', 1)
-    }
-  }
-  const marker = spine + 10
-  s +=
-    line(spine, pos, w - 1, pos, orange, 1.6) +
-    '<circle cx="' +
-    spine +
-    '" cy="' +
-    pos +
-    '" r="6" stroke="white" stroke-width="2" fill="' +
-    orange +
-    '"/>'
-  s +=
-    '<rect x="' +
-    marker +
-    '" y="' +
-    (pos - 15) +
-    '" width="' +
-    (w - marker) +
-    '" height="30" fill="' +
-    orange +
-    '"/>'
-  s += label(
-    (w + marker) / 2,
-    pos + 5,
-    dollars(price),
-    'middle',
-    '#fff',
-    Math.min(16, (w - marker - 12) / (dollars(price).length * 0.62)),
-    620,
-  )
-  box.innerHTML =
-    '<svg width="100%" height="100%" role="img" aria-label="Logarithmic USD scale. Current price ' +
-    dollars(price) +
-    ' with a one dollar target">' +
-    s +
-    '</svg>'
-}
 function quote(n, first) {
   price = n
   $('last-price').textContent = dollars(n)
@@ -140,12 +74,6 @@ function quote(n, first) {
   $('progress').textContent = fmt(n * 100, 4) + '%'
   $('shortcut').textContent = $('progress').textContent + ' of $1'
   $('multiple').textContent = n >= 1 ? 'Reached' : fmt(1 / n, 4) + '×'
-  const next = 10 ** (Math.floor(Math.log10(n)) + 1)
-  $('next-level').textContent =
-    n >= 1
-      ? 'Trading at or above $1.'
-      : 'Next mark  ' + dollars(next) + '  ·  ' + fmt(next / n, 3) + '× from here'
-  gauge()
 }
 function leave() {
   hover = -1
@@ -173,41 +101,176 @@ function inspect(i) {
     '" r="4" fill="#171717" stroke="#fff" stroke-width="1.5"/>'
   l.setAttribute('visibility', 'visible')
 }
+const burns = []
+async function checkBurn(sig) {
+  if (!valid(sig, 64)) return
+  try {
+    const tx = await rpc('getTransaction', [
+      sig,
+      { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 1 },
+    ])
+    if (
+      !tx.meta ||
+      tx.meta.err !== null ||
+      tx.transaction?.signatures?.[0] !== sig ||
+      !Number.isInteger(tx.blockTime)
+    )
+      return
+    const ix = [
+      ...tx.transaction.message.instructions,
+      ...(tx.meta.innerInstructions || []).flatMap((g) => g.instructions),
+    ]
+    if (
+      ix.some(
+        (i) =>
+          [
+            'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+            'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
+          ].includes(i.programId) &&
+          ['burn', 'burnChecked'].includes(i.parsed?.type) &&
+          i.parsed.info?.mint === mint &&
+          BigInt(i.parsed.info.tokenAmount?.amount ?? i.parsed.info.amount) > 0n,
+      )
+    ) {
+      burns.push({ sig, t: tx.blockTime })
+      plot()
+    }
+  } catch {}
+}
+let trades = [],
+  pool = '',
+  loaded = 0,
+  sorted = [],
+  candles = false,
+  showTrades = true,
+  levels = true,
+  tradeStatus = ''
+let backed = false
+function fromSnapshot() {
+  if (!cachedPool || (pool && pool !== cachedPool.pool)) return
+  const rows = cachedPool.swaps
+    .slice(0, 800)
+    .map(([t, buy, price, amount, sig]) => ({ t, buy, price, amount, sig }))
+    .filter(
+      (r) =>
+        valid(r.sig, 64) &&
+        Number.isFinite(r.t) &&
+        Number.isFinite(r.price) &&
+        r.price > 0 &&
+        Number.isFinite(r.amount) &&
+        r.amount > 0,
+    )
+  if (!rows.length) return
+  trades = rows.sort((a, b) => b.amount - a.amount)
+  backed = true
+  tradeStatus = 'No recorded swaps in this range.'
+  plot()
+}
+window.addEventListener('pool-snapshot', () => {
+  if (!trades.length || backed) fromSnapshot()
+})
+async function loadTrades(p) {
+  if (!p) {
+    if (trades.length) return
+    if (cachedPool) {
+      fromSnapshot()
+      return
+    }
+    tradeStatus = 'Pool unavailable'
+    plot()
+    return
+  }
+  if (pool === p.pairAddress && now() - loaded < 58) return
+  const url =
+    'https://api.geckoterminal.com/api/v2/networks/solana/pools/' +
+    p.pairAddress +
+    '/trades?trade_volume_in_usd_greater_than='
+  if (pool && pool !== p.pairAddress) {
+    trades = []
+    backed = false
+  }
+  pool = p.pairAddress
+  if (!trades.length) fromSnapshot()
+  loaded = now()
+  const sets = await Promise.allSettled([request(url + '50'), request(url + '1000')])
+  if (pool !== p.pairAddress) return
+  const unique = new Map()
+  for (const s of sets) {
+    for (const entry of s.value?.data || []) {
+      const a = entry.attributes
+      if (!a || !valid(a.tx_hash, 64)) continue
+      const buy = a.to_token_address === mint
+      if (!buy && a.from_token_address !== mint) continue
+      const price = Number(buy ? a.price_to_in_usd : a.price_from_in_usd)
+      const t = Date.parse(a.block_timestamp) / 1000,
+        amount = Number(a.volume_in_usd)
+      if (Number.isFinite(price) && price > 0 && Number.isFinite(t) && Number.isFinite(amount) && amount > 0)
+        unique.set(entry.id, { t, buy, price, amount, sig: a.tx_hash })
+    }
+  }
+  if (unique.size === 0 && trades.length) {
+    backed = true
+    plot()
+    return
+  }
+  backed = false
+  trades = [...unique.values()].sort((a, b) => b.amount - a.amount)
+  loaded = now()
+  tradeStatus = sets.every((s) => s.status === 'rejected')
+    ? 'Trade feed unavailable'
+    : 'No large indexed swaps in this range.'
+  plot()
+}
+function tradeDetails(i) {
+  const item = sorted[i]
+  if (!item) return
+  $('trade-info').innerHTML =
+    (item.buy ? 'Buy ' : 'Sell ') +
+    dollars(item.amount) +
+    ' at ' +
+    dollars(item.price) +
+    ' · ' +
+    smallDate(item.t) +
+    ' ' +
+    clock(item.t) +
+    ' UTC · <a href="https://solscan.io/tx/' +
+    item.sig +
+    '" target="_blank" rel="noopener">Transaction</a>'
+}
 function plot() {
   if (points.length < 2) return
   const w = $('series').clientWidth,
     h = $('series').clientHeight
   if (!w || !h) return
-  const series = points.map((p) => p.v),
-    max = Math.max(...series),
-    min = Math.min(...series)
-  const pad = (max - min) * 0.07 || max * 0.015,
+  const max = Math.max(...points.map((p) => p.h)),
+    min = Math.min(...points.map((p) => p.l))
+  const pad = (max - min) * 0.075 || max * 0.015,
     hi = max + pad,
     lo = Math.max(0, min - pad)
-  const left = 2,
-    right = w - (w < 450 ? 79 : 92),
-    top = 13,
-    bottom = h - 27
+  const left = 7,
+    right = w - (w < 450 ? 76 : 91),
+    top = 12,
+    bottom = h - 26
   const x0 = points[0].t,
     x1 = points.at(-1).t
-  xs = points.map((p) => [
-    left + ((right - left) * (p.t - x0)) / (x1 - x0),
-    top + ((bottom - top) * (hi - p.v)) / (hi - lo),
-  ])
-  let s = ''
+  const step = windows[current][2]
+  const px = (t) => left + ((right - left) * (t - x0)) / (x1 - x0),
+    py = (v) => top + ((bottom - top) * (hi - v)) / (hi - lo)
+  xs = points.map((p) => [px(p.t), py(p.v)])
+  let svg = ''
   for (let k = 0; k <= 4; k++) {
     const y = top + ((bottom - top) * k) / 4
-    s +=
-      line(left, y, right, y, '#e8e8e8') +
+    svg +=
+      line(left, y, right, y, '#ededed') +
       label(w - 1, y + 4, '$' + fmt(hi - ((hi - lo) * k) / 4, 4), 'end', '#626262', w < 450 ? 10.5 : 12)
   }
   const steps = w < 450 ? 3 : 5
   for (let k = 0; k <= steps; k++) {
-    const time = x0 + ((x1 - x0) * k) / steps
-    s += label(
-      left + ((right - left) * k) / steps,
+    const t = x0 + ((x1 - x0) * k) / steps
+    svg += label(
+      px(t),
       h - 4,
-      x1 - x0 > 86400 ? smallDate(time) : clock(time),
+      x1 - x0 > 86400 ? smallDate(t) : clock(t),
       k === 0 ? 'start' : k === steps ? 'end' : 'middle',
       '#666',
       11,
@@ -215,34 +278,179 @@ function plot() {
   }
   const [x, y] = xs.at(-1)
   const d = 'M' + xs.map(([a, b]) => a.toFixed(2) + ' ' + b.toFixed(2)).join(' L')
-  s +=
-    '<path d="' +
-    d +
-    ' V' +
-    bottom +
-    ' H' +
-    left +
-    ' Z" fill="#f26018" fill-opacity=".10"/><path d="' +
-    d +
-    '" fill="none" stroke="' +
-    orange +
-    '" stroke-width="2" stroke-linejoin="round"/><circle cx="' +
+  if (!candles)
+    svg += '<path d="' + d + ' V' + bottom + ' H' + left + ' Z" fill="#f26018" fill-opacity=".09"/>'
+  let levelCount = 0
+  if (levels)
+    for (const n of [10, 20, 30, 40]) {
+      const v = max * (1 - n / 100),
+        sy = py(v)
+      if (sy > bottom || sy < top) continue
+      levelCount++
+      svg +=
+        '<g data-level="' +
+        n +
+        '"><title>−' +
+        n +
+        '% from high · ' +
+        dollars(v) +
+        '</title>' +
+        line(left, sy, right, sy, '#bbb', 1.4, '5 3') +
+        '<rect x="' +
+        (right - 41) +
+        '" y="' +
+        (sy - 8) +
+        '" width="41" height="16" fill="#efefec"/>' +
+        label(right - 4, sy + 4, '−' + n + '%', 'end', '#444', 11, 500) +
+        '</g>'
+    }
+  $('level-key').hidden = !levels || !levelCount
+  $('trade-key').hidden = !showTrades
+  if (candles) {
+    const cw = Math.max(1, Math.min(9, ((right - left) * 0.7) / points.length))
+    points.forEach((p) => {
+      const c = p.v >= p.o ? '#141414' : orange,
+        xx = px(p.t)
+      svg +=
+        line(xx, py(p.h), xx, py(p.l), c, 1) +
+        '<rect data-candle="" x="' +
+        (xx - cw / 2) +
+        '" y="' +
+        Math.min(py(p.o), py(p.v)) +
+        '" width="' +
+        cw +
+        '" height="' +
+        Math.max(1, Math.abs(py(p.o) - py(p.v))) +
+        '" fill="' +
+        c +
+        '"/>'
+    })
+  } else
+    svg +=
+      '<path d="' + d + '" fill="none" stroke="' + orange + '" stroke-width="2" stroke-linejoin="round"/>'
+  sorted = []
+  if (showTrades) {
+    const buys = trades.filter((r) => r.buy)
+    const sells = trades.filter((r) => !r.buy)
+    // Interleave by size so a large sell wave cannot hide every buy (or vice versa).
+    for (let rank = 0; rank < Math.max(buys.length, sells.length); rank++)
+      for (const r of [buys[rank], sells[rank]]) {
+        if (sorted.length >= (w < 450 ? 7 : 14)) break
+        if (!r || r.t < x0 || r.t >= x1 + step) continue
+        const bucket = points.findLastIndex((p) => p.t <= r.t)
+        if (bucket < 0 || r.t >= points[bucket].t + step) continue
+        const [xx, yy] = xs[bucket]
+        if (
+          (Math.abs(x - xx) < 11 && Math.abs(y - yy) < 12) ||
+          sorted.some((a) => Math.hypot(xx - a.x, yy - a.y) < (w < 450 ? 23 : 26))
+        )
+          continue
+        const n = sorted.push({ ...r, x: xx, y: yy }) - 1
+        const desc =
+          (r.buy ? 'Buy ' : 'Sell ') +
+          dollars(r.amount) +
+          ' · ' +
+          dollars(r.price) +
+          ' · ' +
+          clock(r.t) +
+          ' UTC'
+        svg +=
+          '<g data-swap="' +
+          n +
+          '" tabindex="0" role="button" aria-label="' +
+          desc +
+          '" style="cursor:pointer"><title>' +
+          desc +
+          '</title><circle cx="' +
+          xx +
+          '" cy="' +
+          yy +
+          '" r="11" fill="transparent"/><circle cx="' +
+          xx +
+          '" cy="' +
+          yy +
+          '" r="5.6" fill="white"/><circle cx="' +
+          xx +
+          '" cy="' +
+          yy +
+          '" r="3.7" fill="' +
+          (r.buy ? '#101010' : 'white') +
+          '" stroke="#101010" stroke-width="1.6"/></g>'
+        if (sorted.length >= (w < 450 ? 7 : 14)) break
+      }
+  }
+  let burnCount = 0
+  for (const b of burns) {
+    if (!showTrades || b.t < x0 || b.t >= x1 + step) continue
+    const index = points.findLastIndex((p) => p.t <= b.t)
+    if (index < 0 || b.t >= points[index].t + step) continue
+    const [xx, yy] = xs[index]
+    svg +=
+      '<a href="./proof/?sig=' +
+      b.sig +
+      '" data-burn-proof="" aria-label="Verify burn at ' +
+      clock(b.t) +
+      ' UTC"><title>Verify burn · ' +
+      clock(b.t) +
+      ' UTC</title><rect x="' +
+      (xx - 8) +
+      '" y="' +
+      (yy - 4) +
+      '" width="16" height="8" stroke="white" stroke-width="1.5" fill="#131313"/></a>'
+    burnCount++
+  }
+  $('burn-key').hidden = burnCount === 0
+  $('trade-info').textContent = showTrades
+    ? sorted.length
+      ? (backed ? 'Saved swaps' : 'Pool swaps') + ' · Select a dot to check the transaction.'
+      : tradeStatus || 'Loading pool trades…'
+    : 'Market trade markers hidden.'
+  svg +=
+    '<circle cx="' +
     x +
     '" cy="' +
     y +
-    '" r="4" fill="' +
+    '" r="4" fill="white" stroke="' +
     orange +
-    '"/><g id="probe"></g>'
+    '" stroke-width="2.5"/><g id="probe" pointer-events="none"></g>'
   $('trace').innerHTML =
-    '<svg width="100%" height="100%" role="img" aria-label="USD prices from ' +
-    dollars(series[0]) +
-    ' to ' +
-    dollars(series.at(-1)) +
-    '"></svg>'
-  $('trace').firstChild.innerHTML = s
+    '<svg width="100%" height="100%" role="group" aria-label="USD price and selected pool trades">' +
+    svg +
+    '</svg>'
   if (hover >= 0) inspect(Math.min(hover, points.length - 1))
 }
+$('trace').onclick = (e) => {
+  const a = e.target.closest('[data-swap]')
+  if (a) {
+    leave()
+    tradeDetails(a.dataset.swap)
+  }
+}
+$('trace').onkeydown = (e) => {
+  if (['Enter', ' '].includes(e.key) && e.target.hasAttribute('data-swap')) {
+    e.preventDefault()
+    tradeDetails(e.target.dataset.swap)
+  }
+}
+$('trades').onclick = () => {
+  $('trades').setAttribute('aria-pressed', (showTrades = !showTrades))
+  plot()
+}
+$('levels').onclick = () => {
+  $('levels').setAttribute('aria-pressed', (levels = !levels))
+  plot()
+}
+$('kind').onclick = (e) => {
+  if (!e.target.dataset.style) return
+  candles = e.target.dataset.style === 'candles'
+  for (const b of $('kind').children) b.setAttribute('aria-pressed', b === e.target)
+  plot()
+}
 $('series').onpointermove = (e) => {
+  if (e.target.closest('[data-swap]')) {
+    leave()
+    return
+  }
   if (!xs.length) return
   const u = e.clientX - $('series').getBoundingClientRect().left
   inspect(xs.reduce((best, p, i) => (Math.abs(p[0] - u) < Math.abs(xs[best][0] - u) ? i : best), 0))
@@ -262,7 +470,7 @@ $('series').onkeydown = (e) => {
   }
 }
 new ResizeObserver(plot).observe($('series'))
-new ResizeObserver(gauge).observe($('gauge'))
+
 async function dex() {
   const res = await request('https://api.dexscreener.com/tokens/v1/solana/' + mint)
   const result = res
@@ -283,7 +491,12 @@ async function loadSeries(key, market) {
   const end = now()
   const filter = (rows) => {
     const candles = rows
-      .filter((p) => p.t <= end + 10 && p.t >= end - count * step && Number.isFinite(p.v) && p.v > 0)
+      .filter(
+        (p) =>
+          p.t <= end + 10 &&
+          p.t >= end - count * step &&
+          [p.v, p.o, p.h, p.l].every((n) => Number.isFinite(n) && n > 0),
+      )
       .sort((a, b) => a.t - b.t)
     if (candles.length < 2 || candles.at(-1).t === candles[0].t) throw Error('Insufficient history')
     return candles
@@ -296,7 +509,10 @@ async function loadSeries(key, market) {
       '?' +
       new URLSearchParams({ interval, baseAsset: 'USD', candles: count, to: date(end) })
     const j = await request(url)
-    past = { source: 'Jupiter', rows: filter(j.candles.map((c) => ({ t: +c.time, v: +c.close }))) }
+    past = {
+      source: 'Jupiter',
+      rows: filter(j.candles.map((c) => ({ t: +c.time, v: +c.close, o: +c.open, h: +c.high, l: +c.low }))),
+    }
     if (end - past.rows.at(-1).t <= 2 * step + 60) return past
   } catch {}
   try {
@@ -314,7 +530,9 @@ async function loadSeries(key, market) {
       '&currency=usd'
     const j = await request(u)
     if (j.meta?.base?.address && j.meta.base.address !== mint) throw Error('Wrong mint')
-    const rows = filter(j.data.attributes.ohlcv_list.map((c) => ({ t: +c[0], v: +c[4] })))
+    const rows = filter(
+      j.data.attributes.ohlcv_list.map((c) => ({ t: +c[0], v: +c[4], o: +c[1], h: +c[2], l: +c[3] })),
+    )
     if (!past || rows.at(-1).t > past.rows.at(-1).t) return { source: 'GeckoTerminal', rows }
   } catch {}
   return past
@@ -327,29 +545,27 @@ async function refresh(full = true) {
   const stats = market.then((p) => {
     if (seq !== id) return
     pair = p
-    $('market-cap').textContent = money(p?.marketCap)
+    loadTrades(p)
     $('day-volume').textContent = money(p?.volume?.h24)
     $('market-link').href = 'https://dexscreener.com/solana/' + (p?.pairAddress || mint)
     if (p?.baseToken?.symbol) {
       $('ticker').textContent = $('road-symbol').textContent = '$' + p.baseToken.symbol
     }
   })
-  if (full)
-    supplyInfo(mint)
-      .then((r) => {
-        $('live-supply').textContent = compact(r.amount)
-        $('live-supply').title = fmt(r.amount, 15) + ' tokens · Slot ' + r.slot
-      })
-      .catch(() => {
-        $('live-supply').textContent = 'Unavailable'
-        $('live-supply').title = ''
-      })
-  const data = await loadSeries(key, market)
+  setWindow(key, windows[key][1] * windows[key][2])
+  const [data, sample] = await Promise.all([loadSeries(key, market), readSample().catch(() => null)])
   if (seq !== id) return
+  addSample(sample)
+  $('market-cap').textContent = money(sample?.actual)
+  $('live-supply').textContent = compact(sample?.supply)
+  $('live-supply').title = sample ? fmt(sample.supply, 15) + ' tokens · Slot ' + sample.slot : ''
+  $('market-cap').title = sample
+    ? dollars(sample.p) + ' × ' + fmt(sample.supply, 15) + ' tokens'
+    : 'Waiting for a matching quote'
   if (data) {
     points = data.rows
     const last = points.at(-1)
-    quote(last.v, points[0].v)
+    quote(sample?.p ?? last.v, points[0].v)
     plot()
     $('series-status').textContent =
       data.source +
@@ -365,17 +581,20 @@ async function refresh(full = true) {
     await stats
     if (seq !== id) return
     if (points.length) {
+      if (sample) quote(sample.p, points[0].v)
       $('series-status').textContent = $('series-status').textContent.replace(' · Offline', '') + ' · Offline'
     } else {
       $('trace').textContent = 'Price history unavailable. Retry or open Market.'
-      $('series-status').textContent = pair
-        ? 'DEX Screener quote · ' + clock(now()) + ' UTC'
-        : 'No current quote'
-      if (pair) quote(+pair.priceUsd)
+      $('series-status').textContent = sample
+        ? 'Jupiter · ' + clock(sample.trade) + ' UTC'
+        : pair
+          ? 'DEX Screener quote · ' + clock(now()) + ' UTC'
+          : 'No current quote'
+      if (sample || pair) quote(sample?.p ?? +pair.priceUsd)
       else {
         price = 0
         for (const el of ['last-price', 'multiple', 'progress']) $(el).textContent = 'Unavailable'
-        for (const el of ['gauge', 'delta', 'next-level', 'shortcut']) $(el).textContent = ''
+        for (const el of ['delta', 'shortcut']) $(el).textContent = ''
       }
     }
   }
@@ -393,6 +612,7 @@ $('period').onclick = (e) => {
   leave()
   xs = []
   points = []
+  $('trade-info').textContent = ''
   $('trace').textContent = 'Loading ' + key + ' prices…'
   $('delta').textContent = ''
   $('series-status').textContent = 'Reading market history…'
@@ -404,4 +624,5 @@ function tick() {
 setInterval(tick, 10000)
 document.addEventListener('visibilitychange', tick)
 window.addEventListener('online', tick)
+for (const sig of new Set($('trading').dataset.burns.split(','))) checkBurn(sig)
 refresh()

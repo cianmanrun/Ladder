@@ -49,11 +49,27 @@ with sync_playwright() as pw:
                 for frame in ['1h','6h','7d','24h']:
                     click('[data-window="'+frame+'"]')
                     wait('#trace svg')
-                    assert text('#last-price') in text('#gauge')
+                    assert loc('#gauge [data-cap]').count()==2
+                    assert text('#cap-now')==text('#market-cap'),(text('#cap-now'),text('#market-cap'))
+                    assert loc('#cap-slot').is_visible()
                     plotted=float(text('#last-price')[1:].replace(',',''))
                     pct=float(text('#progress')[:-1].replace(',',''))
                     assert abs(pct/100/plotted-1)<0.001
                     print(frame,text('#last-price'),text('#progress'),text('#series-status'))
+                click('[data-scale="linear"]')
+                assert loc('[data-scale="linear"]').get_attribute('aria-pressed')=='true'
+                click('[data-scale="log"]')
+                loc('#gauge').press('ArrowLeft')
+                loc('#gauge').press('Escape')
+                click('[data-style="candles"]')
+                assert loc('[data-candle]').count()>1
+                click('[data-style="area"]')
+                click('#levels');assert loc('[data-level]').count()==0
+                click('#levels');click('#trades');assert loc('[data-swap]').count()==0
+                click('#trades')
+                wait('[data-swap]')
+                click('[data-swap]')
+                assert 'solscan.io/tx/' in loc('#trade-info a').get_attribute('href')
                 loc('#series').press('ArrowLeft')
                 assert 'UTC' in text('#cursor')
                 loc('#series').press('Escape')

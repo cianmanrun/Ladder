@@ -1476,3 +1476,245 @@ dialog::backdrop {
     font-size: 12px;
   }
 }
+
+/* Matched capitalization series */
+.tracking.hero {
+  grid-template-columns: minmax(0, 1fr) 36%;
+  gap: 5%;
+}
+.path .heading {
+  gap: 8px;
+}
+.duo-labels {
+  padding: 15px 0 8px;
+}
+.duo-labels > div,
+.chart-actions,
+.scale-toggle,
+.mark-key,
+.overlays {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.duo-labels > div,
+.scale-toggle,
+.chart-actions {
+  justify-content: space-between;
+}
+.duo-labels small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #212121;
+}
+.duo-labels small:before {
+  content: '';
+  width: 18px;
+  height: 3px;
+  background: #111;
+}
+.duo-labels div + div small:before {
+  background: var(--heat);
+}
+.duo-labels b {
+  font-size: 23px;
+  font-weight: 570;
+  letter-spacing: -0.035em;
+}
+.scale-toggle {
+  margin-top: 8px;
+  color: #666;
+  font-size: 13px;
+}
+#gauge {
+  height: 290px;
+  min-height: 260px;
+  touch-action: pan-y;
+  cursor: crosshair;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: #666;
+}
+.path .sourcebar {
+  border-bottom: 1px solid #141414;
+  padding-bottom: 14px;
+  gap: 6px;
+}
+.path .ruler-info {
+  border: none;
+}
+.path > p {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.path .scale-note {
+  font-size: 13px;
+}
+.path .heading h2 {
+  font-size: 28px;
+}
+.chart-actions {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.overlays {
+  gap: 13px;
+}
+.overlays button {
+  font-size: 13px;
+  font-weight: 400;
+  min-height: 30px;
+  background: none;
+  color: #555;
+  border: none;
+  padding: 0;
+  gap: 6px;
+}
+.overlays button:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1px solid #aaa;
+}
+.overlays button[aria-pressed='true']:before {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.overlays button:hover {
+  color: var(--heat);
+}
+#series {
+  margin: 6px 0 10px;
+}
+#cursor {
+  pointer-events: none;
+}
+#trade-info,
+.mark-key {
+  font-size: 13px;
+  color: #535353;
+  line-height: 1.4;
+}
+#trade-info {
+  margin: 6px 0 8px;
+  min-height: 21px;
+}
+.mark-key {
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: #222;
+}
+#trade-key i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid black;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+#trade-key i:first-child {
+  background: #111;
+}
+#trade-key i + i {
+  margin-left: 8px;
+}
+#level-key:before {
+  content: '';
+  display: inline-block;
+  border-top: 2px dashed #aaa;
+  width: 16px;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+@media (min-width: 851px) and (max-width: 1050px) {
+  .tracking.hero .path .heading h2 {
+    font-size: 22px;
+  }
+  .duo-labels b {
+    font-size: 19px;
+  }
+  .duo-labels small {
+    font-size: 13px;
+  }
+  .path .sourcebar {
+    font-size: 11px;
+  }
+}
+@media (max-width: 850px) {
+  .wrap .tracking .path {
+    display: block;
+  }
+  #gauge {
+    height: 280px;
+  }
+  .path .ruler-info {
+    display: flex;
+    padding-top: 13px;
+  }
+  .path .ruler-info div:last-child {
+    text-align: right;
+  }
+}
+@media (max-width: 460px) {
+  .mark-key,
+  #trade-info {
+    font-size: 12px;
+  }
+  .path .heading h2 {
+    font-size: 25px;
+  }
+  .duo-labels b {
+    font-size: 20px;
+  }
+  #level-key {
+    font-size: 11px;
+  }
+  .mark-key {
+    gap: 7px;
+  }
+}
+@media (max-width: 360px) {
+  .duo-labels small {
+    font-size: 13px;
+  }
+  #trade-key i + i {
+    margin-left: 3px;
+  }
+  .overlays {
+    gap: 9px;
+  }
+  .overlays button {
+    font-size: 12px;
+  }
+}
+
+.trading .chart-actions .tabs {
+  width: auto;
+  gap: 16px;
+}
+.trading .chart-actions .tabs button {
+  font-size: 13px;
+}
+.trading .chart-actions {
+  gap: 6px;
+}
+@media (max-width: 360px) {
+  .trading .chart-actions .tabs {
+    gap: 8px;
+  }
+  .trading .chart-actions .tabs button {
+    font-size: 12px;
+  }
+}
+
+[data-swap]:focus:not(:focus-visible) {
+  outline: none;
+}
+[data-swap]:focus-visible circle:last-child {
+  stroke: var(--heat);
+  stroke-width: 2;
+}
