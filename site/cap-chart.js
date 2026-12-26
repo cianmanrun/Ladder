@@ -1,4 +1,4 @@
-import { observation, limits, at, detailLimits, coverage } from './capital.mjs?v=bo2'
+import { observation, limits, at, focusAxis, coverage, gapChange } from './capital.mjs?v=bo3'
 import { $, rpc, request, supplyInfo } from './common.js?v=od4'
 const mint = $('trading').dataset.mint
 const snapshots = new Map()
@@ -9,7 +9,7 @@ const ts = (t) => ymd(t).slice(5, 10).replace('-', '/') + ' ' + ymd(t).slice(11,
 const time = () => Math.floor(Date.now() / 1000)
 const box = $('gauge')
 let span = 86400,
-  log = false,
+  mode = 'focus',
   coords = [],
   rows = [],
   focus = -1,
@@ -67,6 +67,8 @@ export function addSample(sample) {
   for (const [slot, v] of snapshots) if (v.t < time() - 8 * 86400) snapshots.delete(slot)
   render()
 }
+const durationLabel = (t, u) =>
+  ymd(t).slice(0, 10) === ymd(u).slice(0, 10) ? ymd(t).slice(11, 16) : ts(t).slice(0, -3)
 function details(i) {
   const o = rows[i]
   if (!o) return
@@ -98,31 +100,42 @@ function details(i) {
   $('cap-slot').hidden = false
   $('cap-slot').href = 'https://solscan.io/block/' + o.slot
   $('cap-slot').textContent = 'Slot ' + o.slot
-  $('next-level').textContent =
-    (active ? 'At this point · ' : '') +
-    (o.actual >= o.target
-      ? usd(o.actual - o.target) + ' above $1 valuation'
-      : 'Gap to $1  ' + usd(o.target - o.actual))
+
+  const change = gapChange(rows[0], o)
+  const gap =
+    o.actual === o.target
+      ? 'At $1'
+      : o.actual > o.target
+        ? usd(o.actual - o.target) + ' above target'
+        : usd(o.target - o.actual) + ' to $1'
+  const trend =
+    i === 0
+      ? active
+        ? 'First sample'
+        : ''
+      : Math.abs(change) < 0.005
+        ? 'Gap unchanged'
+        : (change > 0 ? 'Narrowed by ' : 'Widened by ') + usd(Math.abs(change))
+  const label = $('cap-gap')
+  if (label) label.textContent = gap
+  $('next-level').textContent = [
+    label ? '' : gap,
+    trend ? trend + (i ? ' since ' + durationLabel(rows[0].t, o.t) + ' UTC' : '') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  $('next-level').hidden = !$('next-level').textContent
   const baseline = Number(box.querySelector('svg').dataset.baseline)
+  const x = coords[i]
+  const guide = (from, to) =>
+    '<path d="M' + x + ' ' + from + 'V' + to + '" stroke="#999" stroke-dasharray="3 3"/>'
   $('cap-probe').innerHTML = active
-    ? '<line x1="' +
-      coords[i] +
-      '" x2="' +
-      coords[i] +
-      '" y1="8" y2="' +
-      baseline +
-      '" stroke="#999" stroke-dasharray="3 3"/><line x1="' +
-      coords[i] +
-      '" x2="' +
-      coords[i] +
-      '" y1="' +
-      (baseline + 62) +
-      '" y2="94%" stroke="#999" stroke-dasharray="3 3"/>' +
-      ['actual', 'target', 'zoom']
+    ? (label ? guide(8, +label.dataset.top) + guide(+label.dataset.bottom, baseline) : guide(8, baseline)) +
+      ['actual', 'target']
         .map(
           (k) =>
             '<circle cx="' +
-            coords[i] +
+            x +
             '" cy="' +
             o[k + 'Y'] +
             '" r="5" fill="' +
@@ -155,20 +168,27 @@ function render() {
     $('cap-time').textContent = 'No recent samples'
     $('cap-slot').hidden = true
     $('next-level').textContent = ''
+    $('axis-note').textContent = 'Both lines use the same on-chain supply.'
     return
   }
   const left = 6,
-    right = w - 66,
-    top = 12,
-    bottom = Math.round(h * 0.51)
-  const detailTop = bottom + 62,
-    detailBottom = h - 24
-  const bounds = limits(rows, log),
-    zoom = detailLimits(rows)
+    right = w - 73,
+    top = 14,
+    bottom = h - 28
+  const log = mode === 'log'
+  const axis = mode === 'focus' ? focusAxis(rows, bottom - top) : null
+  const bounds = axis?.bounds ?? limits(rows, log)
+  const split = bounds.cut !== undefined
+  $('axis-note').textContent = split
+    ? 'Axis break · An empty USD range is omitted. Select Linear to see the full gap.'
+    : mode === 'focus'
+      ? 'Focus fits both lines to the observed USD range.'
+      : log
+        ? 'Log shows price ratios.'
+        : 'Linear shows both values from zero.'
   const t0 = rows[0].t
   coords = rows.map((r) => (duration === 0 ? right : left + ((right - left) * (r.t - t0)) / duration))
-  const y = (v) => bottom - at(v, bounds, log) * (bottom - top)
-  const zy = (v) => detailBottom - at(v, zoom, false) * (detailBottom - detailTop)
+  const y = (v) => bottom - (axis ? axis.offset(v) : at(v, bounds, log) * (bottom - top))
   const text = (x, y, label, anchor = 'end', size = 11, color = '#666', weight = 400) =>
     '<text x="' +
     x +
@@ -197,7 +217,43 @@ function render() {
     '"/>' +
     text(w - 1, v + 4, label)
   let svg = ''
-  if (log) {
+  if (split) {
+    const { min, max, cut, resume } = bounds
+    const upper = y(resume),
+      lower = y(cut),
+      mid = (upper + lower) / 2
+    const tick = (v) => '$' + v.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 6 })
+    for (const [lo, hi] of [
+      [min, cut],
+      [resume, max],
+    ]) {
+      const n = Math.max(1.5, Math.min(5, (y(lo) - y(hi)) / 45))
+      const raw = (hi - lo) / n
+      const factor = 10 ** Math.floor(Math.log10(raw))
+      const step = [1, 2, 2.5, 5, 10].map((v) => v * factor).find((v) => v >= raw) ?? raw
+      for (let k = Math.ceil(lo / step); k <= Math.floor(hi / step); k++) {
+        const v = k * step
+        if (v >= lo && v <= hi) svg += grid(y(v), tick(v))
+      }
+    }
+    svg +=
+      '<g data-axis-break=""><path stroke="#888" fill="none" d="M' +
+      (right - 5) +
+      ' ' +
+      (mid + 1) +
+      'l10 -6m-10 11l10 -6"/>' +
+      '<text id="cap-gap" x="' +
+      left +
+      '" y="' +
+      (mid + 5) +
+      '" fill="#141414" font-size="15" font-weight="550" data-top="' +
+      upper +
+      '" data-bottom="' +
+      lower +
+      '"></text>' +
+      text(w - 1, mid + 4, 'Axis break', 'end', 11) +
+      '</g>'
+  } else if (log) {
     const decades = Math.round(Math.log10(bounds.max / bounds.min))
     const stride = Math.max(1, Math.ceil((26 * decades) / (bottom - top)))
     for (let i = 0; i <= decades; i += stride) {
@@ -206,8 +262,12 @@ function render() {
     }
   } else {
     for (let i = 0; i <= 4; i++) {
-      const v = (bounds.max * i) / 4
-      svg += grid(y(v), usd(v), !i)
+      const v = bounds.min + ((bounds.max - bounds.min) * i) / 4
+      svg += grid(
+        y(v),
+        axis ? '$' + v.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 6 }) : usd(v),
+        !v,
+      )
     }
   }
   const dateLabel = (t) => {
@@ -220,28 +280,14 @@ function render() {
     if (!duration && i !== 2) continue
     const stamp = dateLabel(t0 + (i * duration) / 2),
       x = left + (i * (right - left)) / 2
-    for (const j of [bottom + 18, h - 4]) svg += text(x, j, stamp, ['start', 'middle', 'end'][i])
+    svg += text(x, bottom + 20, stamp, ['start', 'middle', 'end'][i])
   }
-  const delta = (rows.at(-1).actual / rows[0].actual - 1) * 100
-  const change = duration
-    ? (delta > 0 ? '+' : delta < 0 ? '−' : '') +
-      (delta !== 0 && Math.abs(delta) < 0.01 ? '<0.01' : Math.abs(delta).toFixed(2)) +
-      '%'
-    : ''
-  svg +=
-    text(left, bottom + 43, 'Market cap · zoom', 'start', 13, '#111', 550) +
-    text(w - 1, bottom + 43, change.replace('<', '&lt;'), 'end', 13, '#111', 550)
-  for (let i = 0; i < 3; i++) {
-    const v = zoom.min + ((zoom.max - zoom.min) * i) / 2
-    const label = '$' + v.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 5 })
-    svg += grid(zy(v), label)
-  }
-  for (const key of ['target', 'actual', 'zoom']) {
+  for (const key of ['target', 'actual']) {
     const color = key === 'target' ? '#ef5614' : '#0d0d0d'
     let d = '',
       dots = ''
     rows.forEach((r, i) => {
-      const v = key === 'zoom' ? zy(r.actual) : y(r[key]),
+      const v = y(r[key]),
         x = coords[i]
       r[key + 'Y'] = v
       const cut = !i || r.t - rows[i - 1].t > 1800
@@ -251,7 +297,7 @@ function render() {
       if (cut || isolated || end || rows.length < 24)
         dots += '<circle cx="' + x + '" cy="' + v + '" fill="' + color + '" r="' + (end ? 3.8 : 1.9) + '"/>'
     })
-    const attr = key === 'zoom' ? 'data-zoom="actual"' : 'data-cap="' + key + '"'
+    const attr = 'data-cap="' + key + '"'
     svg +=
       '<path ' +
       attr +
@@ -260,19 +306,19 @@ function render() {
       '" fill="none" stroke="' +
       color +
       '" stroke-width="' +
-      (key === 'zoom' ? 1.7 : 2.2) +
+      2.2 +
       '" stroke-linecap="round" stroke-linejoin="round"/>' +
       dots
   }
   box.innerHTML =
     '<svg width="100%" height="100%" role="img" aria-label="Both capitalizations on a shared ' +
-    (log ? 'logarithmic' : 'linear') +
-    ' USD scale. Market cap detail below uses its own scale. ' +
+    (split ? 'broken' : log ? 'logarithmic' : 'linear') +
+    ' USD scale. ' +
     rows.length +
     ' observations." data-baseline="' +
     bottom +
     '" data-scale="' +
-    (log ? 'log' : 'linear') +
+    mode +
     '">' +
     svg +
     '<g id="cap-probe"></g></svg>'
@@ -312,7 +358,7 @@ box.onkeydown = (e) => {
 }
 $('cap-mode').onclick = (e) => {
   if (!e.target.dataset.scale) return
-  log = e.target.dataset.scale === 'log'
+  mode = e.target.dataset.scale
   for (const b of $('cap-mode').children) b.setAttribute('aria-pressed', b === e.target)
   render()
 }

@@ -48,18 +48,23 @@ with sync_playwright() as pw:
                 wait('#trace svg')
                 wait('#gauge svg')
                 wait('#refetch:enabled')
-                assert loc('#gauge svg').get_attribute('data-scale')=='linear'
-                assert loc('#gauge [data-zoom]').count()==1
+                assert loc('#gauge svg').get_attribute('data-scale')=='focus'
+                assert loc('#gauge [data-zoom]').count()==0
                 def check_readout():
                     value=lambda k:float(loc(k).get_attribute('title')[1:].replace(',',''))
                     assert abs(value('#cap-now')/value('#cap-one')/float(text('#progress')[:-1].replace(',',''))*100-1)<0.001
                 check_readout()
+                assert loc('#gauge [data-cap]').count()==2
+                loc('#gauge').hover(position={'x':6, 'y':44})
+                check_readout()
+                assert loc('#cap-probe circle').count()==2
+                click('button[data-scale="linear"]')
                 ratio=loc('#gauge svg').evaluate('''svg=>{
                     const dy=k=>svg.dataset.baseline-svg.querySelector('[data-cap='+k+']').nextElementSibling.getAttribute('cy')
                     return dy('actual')/dy('target')
                 }''')
                 loc('#gauge').hover(position={'x':6, 'y':44})
-                assert loc('#cap-probe circle').count()==3
+                assert loc('#cap-probe circle').count()==2
                 check_readout()
                 assert abs(ratio*100/float(text('#progress')[:-1].replace(',',''))-1)<0.001
                 loc('#cap-now').hover()
@@ -79,7 +84,7 @@ with sync_playwright() as pw:
                 assert loc('button[data-scale="linear"]').get_attribute('aria-pressed')=='true'
                 click('button[data-scale="log"]')
                 loc('#gauge').press('ArrowLeft')
-                assert loc('#cap-probe circle').count()==3
+                assert loc('#cap-probe circle').count()==2
                 check_readout()
                 loc('#gauge').press('Escape')
                 assert loc('#cap-probe circle').count()==0
