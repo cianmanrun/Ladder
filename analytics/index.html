@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob: https://arweave.net https://*.arweave.net; connect-src 'self' https://arweave.net https://*.arweave.net wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Buyback analytics · BurnOne</title>
+<meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
+<link rel="stylesheet" href="../style.css?v=bo19"></head>
+<body data-root="../"><header class="top wrap"><a class="logo" href="../"><img src="../img/mark.svg" alt="" width="32" height="32">BurnOne</a>
+<nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../rewards/">Rewards</a><a href="../history/">Activity</a><a href="../analytics/" aria-current="page">Analytics</a><a href="../proof/">Proof</a><a href="../rules/">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
+<div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
+<button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
+<main class="wrap"><section class="lead an-intro">
+<h1>Buyback analytics</h1>
+<p>What does it cost to buy back another <em>1%</em> of $BURNONE? Each full interval covers 10 million tokens from the original billion.</p>
+<div class="linkbar"><a href="#replay">Replay the experiment</a><a href="#method">Calculation notes</a><a href="../history/">Wallet activity</a></div>
+<p id="an-state" role="status">Checking the official mint…</p>
+</section>
+<div id="analysis" hidden>
+<section id="intervals" class="an-block">
+<div class="heading"><h2>Cost per 1%</h2><button class="text" id="an-export">Export allocations CSV</button></div>
+<div class="an-grid">
+<div class="an-plot">
+<div class="an-key"><span>SOL spent</span><span id="an-count"></span></div>
+<div id="an-bars" role="group" aria-label="Choose a buyback interval"></div>
+<div class="an-key"><span>Cumulative share bought back</span><span>Outline = in progress</span></div>
+<p id="an-comparison"></p>
+</div>
+<aside id="an-detail" aria-live="polite"></aside>
+</div>
+<details id="an-receipts"><summary id="an-summary">Underlying transactions</summary><div id="an-parts"></div></details>
+</section>
+<section id="replay" class="an-block">
+<div class="heading"><h2>Replay the experiment</h2><span id="an-step"></span></div>
+<p>Follow the two wallets, one event at a time. A buyback leaves the $1 target unchanged. A burn lowers it by one dollar for every token destroyed.</p>
+<div class="an-grid">
+<div class="an-plot">
+<div class="an-key"><span>Market cap at $1 · tracked burns only</span><span>USD</span></div>
+<div class="an-axis"><span id="an-high"></span><span id="an-low"></span><div id="an-curve"></div></div>
+<input id="an-range" class="slider" type="range" min="0" value="0" aria-label="Replay position">
+<div class="an-key"><span>First receipt</span><span>Latest receipt</span></div>
+<div class="an-controls">
+<button type="button" id="an-play">Play</button>
+<button type="button" class="plain" id="an-back" aria-label="Previous event">Prev</button>
+<button type="button" class="plain" id="an-forward" aria-label="Next event">Next</button>
+<select id="an-speed" aria-label="Replay speed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select>
+<button type="button" class="text" id="an-skip">Next burn</button>
+</div>
+</div>
+<aside id="an-event"></aside>
+</div>
+</section>
+</div>
+<section class="an-block" id="method">
+<h2>Calculation notes</h2>
+<ol class="steps">
+<li><b>Cost &amp; price</b><span>Both wallets count. We use the SOL spent inside each verified swap, excluding the launch purchase, network fees and unrelated tips. Average price is total allocated SOL divided by tokens bought.</span></li>
+<li><b>Split trades</b><span>When a swap crosses a 10M boundary, each interval receives its proportional cost, rounded to the nearest lamport. The last part receives the remainder. Open intervals show actual purchases so far.</span></li>
+<li><b>Time &amp; order</b><span>The clock starts at the first buyback or the preceding interval’s completion and stops at the last included purchase. Replay advances by event, ordered by slot. Ties use signature order, with a purchase before a burn in the same transaction.</span></li>
+<li><b>What changed?</b><span>Start with one billion tokens and subtract only finalized burns signed by the two tracked wallets. The result at $1 is a reference valuation. Other holders’ burns can lower the actual supply further. This is not a price forecast.</span></li>
+</ol>
+</section>
+<section id="ledger" data-wallet="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" data-start-slot="486182878" data-extra="Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" data-size="12">
+<div class="ledger-head"><h2>Buybacks &amp; Burns</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" href="https://solscan.io/account/GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq">GrVpM…Gt9jq</a><span>Wallet 2 <a href="https://solscan.io/account/Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" title="Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" target="_blank" rel="noopener noreferrer">Cj2xZ…QSnaL</a></span></div></div>
+<div id="totals" class="facts" hidden></div>
+<div class="ledger-actions"><select id="wallet-filter" aria-label="Filter activity by wallet"><option value="-1">Both wallets</option><option value="0">Wallet 1 · Reserve</option><option value="1">Wallet 2 · GMGN</option></select><div id="filters" role="group" aria-label="Activity type" hidden><button aria-pressed="true">All</button><button aria-pressed="false">Buyback</button><button aria-pressed="false">Burn</button></div><button class="text" id="ledger-csv" disabled>Export all CSV</button></div>
+<p id="sync" role="status">Checking the official mint…</p>
+<div id="entries"></div>
+<div id="pager" hidden><button>Previous</button><span></span><button>Next</button></div>
+<div class="linkbar"><a href="../coins/">View launches</a><a href="../proof/">Verify a burn</a></div>
+</section></main>
+
+<footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="../rules/">Method</a><a href="../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
+<script type="module" src="../common.js?v=bo7"></script>
+<script type="module" src="../official.js?v=bo13"></script>
+<script type="module" src="../analytics.js?v=bo18"></script>
+<script type="module" src="../activity.js?v=bo19"></script>
+
+</body></html>
