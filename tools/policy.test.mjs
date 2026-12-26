@@ -45,3 +45,26 @@ test('gaps, zero budget, false receipts and over-budget events',()=>{
   assert.equal(observe(s,101n,funds).amount,'3')
   assert.throws(()=>observe(s,-1n,0n))
 })
+
+import {sessionCap,availableBudget} from '../worker/policy.mjs'
+test('rolling allowance counts new funds without rearming filled levels',()=>{
+  const cap=sessionCap('rolling',true),s=initial()
+  const budget=b=>availableBudget(b,BigInt(s.spent),cap)
+  assert.equal(budget(200000000n),190000000n)
+  assert.equal(budget(9999999n),0n)
+  assert.equal(observe(s,100n,budget(200000000n)),null)
+  const order=observe(s,90n,budget(200000000n))
+  assert.equal(order.amount,'19000000')
+  settle(s,order,{kind:'Buyback',units:'11',paid:order.amount})
+  assert.equal(budget(681000000n),671000000n)
+  assert.equal(observe(s,90n,budget(681000000n)),null)
+  assert.equal(observe(s,80n,budget(681000000n)).amount,'134200000')
+})
+test('caps fail closed and remain cumulative for fixed sessions',()=>{
+  for(const val of ['rolling','0','-1',undefined,'','9.0','9007199254740992'])
+    assert.throws(()=>sessionCap(val,false))
+  assert.throws(()=>sessionCap(undefined,true))
+  const max=sessionCap('200000000',true)
+  assert.equal(availableBudget(900000000n,170000000n,max),30000000n)
+  assert.equal(availableBudget(900000000n,200000001n,max),0n)
+})

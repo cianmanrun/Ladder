@@ -4,7 +4,7 @@ import {Keypair,PublicKey} from '@solana/web3.js'
 import bs58 from 'bs58'
 import {connect,protocol} from '../client/chain.mjs'
 import {market,prepare,distribution} from './adapter.mjs'
-import {observe,settle,initial,keep} from './policy.mjs'
+import {observe,settle,initial,sessionCap,availableBudget} from './policy.mjs'
 import {receipts} from '../site/ledger.mjs'
 import {setTimeout as delay} from 'node:timers/promises'
 import {fileURLToPath} from 'node:url'
@@ -14,8 +14,7 @@ const [mode,asset,wallet,limit]=process.argv.slice(2)
 if(!['--check','--watch','--live'].includes(mode)) throw Error('Use --check MINT WALLET or --watch MINT WALLET')
 const live=mode==='--live', mint=new PublicKey(asset), user=new PublicKey(wallet)
 if(String(mint)===String(user)||!PublicKey.isOnCurve(user.toBytes()))throw Error('Invalid wallet')
-const cap=live?BigInt(limit):0n
-if(live && (cap<=0n || cap>BigInt(Number.MAX_SAFE_INTEGER)))throw Error('Invalid approved SOL budget')
+const cap=live?sessionCap(limit,user.equals(protocol)):0n
 const c=await connect(process.env.BURNONE_RPC?[process.env.BURNONE_RPC]:undefined)
 let key,db
 const dir=fileURLToPath(new URL('../.state/',import.meta.url))
@@ -33,7 +32,7 @@ if(live){
 let state=live?JSON.parse(db.prepare('SELECT data FROM history ORDER BY id DESC LIMIT 1').get()?.data||'null'):null
 if(state && state.asset!==asset)throw Error('A dedicated reserve can only run one mint.')
 state??={...initial(),asset,wallet}
-const maxSpent=BigInt(state.spent)+cap
+const maxSpent=cap===null || !live ? null : BigInt(state.spent)+cap
 function save(){
   if(db) db.prepare('INSERT INTO history(data) VALUES(?)').run(JSON.stringify(state))
 }
@@ -77,15 +76,18 @@ async function tick(){
   if(state.pending)return reconcile()
   const m=await market(c,user,mint)
   if(state.slot>=m.slot) return
-  const left=maxSpent>BigInt(state.spent)?maxSpent-BigInt(state.spent):0n
-  const balance=m.balance>keep?m.balance-keep:0n
-  const budget=live && left<balance?left:balance
+  let funds=m.balance
+  if(cap===null){
+    const finalized=BigInt(await c.getBalance(user,'finalized'))
+    if(finalized<funds) funds=finalized
+  }
+  const budget=availableBudget(funds,BigInt(state.spent),maxSpent)
   const prior=state.high+' '+state.low
   const order=observe(state,m.price,budget)
   state.slot=m.slot
   if(prior!==state.high+' '+state.low)save()
   log(live?'Enabled':'Read only','slot',m.slot,'price (SOL)',Number(m.price)/1e15,
-    'drawdown',((1-Number(m.price)/Number(state.high))*100).toFixed(3)+'%',order||'Hold')
+    'spendable SOL',Number(budget)/1e9,'drawdown',((1-Number(m.price)/Number(state.high))*100).toFixed(3)+'%',order||'Hold')
   if(!live)return
   if(order)return submit(order,await prepare(c,user,mint,m,order))
   if(!user.equals(protocol) && Date.now()>=nextDistribution && m.balance>100000n){

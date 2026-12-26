@@ -7,6 +7,7 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from sample import rpc
+import standby
 
 repo = 'cianmanrun/Ladder'
 branch = 'token-config'
@@ -18,14 +19,15 @@ def gh(url, payload=None):
         cmd += ['--method','PUT','--input','-']
     return json.loads(subprocess.check_output(cmd, input=json.dumps(payload).encode() if payload else None))
 
-def check(mint):
+def check(mint,activation=False):
     if not re.fullmatch('[1-9A-HJ-NP-Za-km-z]{32,44}',mint):
         raise ValueError('Invalid mint format')
-    result = rpc('getAccountInfo',[mint,dict(commitment='confirmed',encoding='jsonParsed')])
+    result = rpc('getAccountInfo',[mint,dict(commitment='finalized' if activation else 'confirmed',encoding='jsonParsed')])
     data = (result.get('value') or {}).get('data') or {}
     parsed = data.get('parsed',{})
     if data.get('program') not in ('spl-token','spl-token-2022') or parsed.get('type')!='mint' or not parsed['info'].get('isInitialized'):
         raise ValueError('No initialized Solana mint found')
+    if activation: standby.check_symbol(parsed['info'])
     print('Confirmed mint',mint,'at slot',result['context']['slot'])
 
 def read():
@@ -44,13 +46,27 @@ if __name__=='__main__':
     args.add_argument('address',help='Solana mint, or TBA to reset')
     args.add_argument('--check',action='store_true',help='Validate without publishing')
     args.add_argument('--republish',action='store_true',help='Advance revision even if address is unchanged')
+    args.add_argument('--activate',action='store_true',help='Deliver this official mint to an already authorized local session')
     choice=args.parse_args()
+    if choice.activate and (choice.address=='TBA' or choice.check or choice.republish):
+        args.error('--activate requires a real official mint, no other flags')
+    if choice.activate:
+        root=standby.directory()
+        session=standby.waiting(root)
+        if not session: args.error('No waiting local authorization')
     mint=None if choice.address=='TBA' else choice.address
     with ThreadPoolExecutor(max_workers=1) as pool:
         current=pool.submit(read)
-        if mint: check(mint)
+        if mint: check(mint,choice.activate)
         sha,old=current.result()
     print('Previous revision',old)
+    if choice.activate:
+        if old['officialMint']==mint:
+            standby.deliver(root,session,old,mint)
+            print('Existing official mint sent to local operator for separate verification.')
+            raise SystemExit()
+        if old['officialMint'] is not None: args.error('Refusing to switch mints')
+        standby.validate_target(session,dict(revision=old['revision']+1,officialMint=mint),mint)
     if choice.check or (old['officialMint']==mint and not choice.republish):raise SystemExit()
     data={'revision':old['revision']+1,'officialMint':mint}
     started=time.time()
@@ -60,6 +76,9 @@ if __name__=='__main__':
     with ThreadPoolExecutor(max_workers=1) as pool:
         signal=pool.submit(wake)
         if read()[1]!=data: raise RuntimeError('Remote configuration changed during verification')
+        if choice.activate:
+            standby.deliver(root,session,data,mint)
+            print('Sent to local operator for separate verification.',flush=True)
         signal.result()
     print('Remote verified in',round(time.time()-started,2),'s')
     if old['officialMint']!=mint:

@@ -10,6 +10,7 @@ from solders.pubkey import Pubkey
 repo=Path(__file__).resolve().parents[1]
 address=json.loads((repo/'tools/asset.json').read_bytes())['reserveWallet']
 node=shutil.which('node')
+automatic='--standby' in sys.argv
 win=tk.Tk()
 win.title('BurnOne · Solana operator')
 win.configure(padx=24,pady=20)
@@ -21,14 +22,15 @@ def field(value=''):
     entry.insert(0,value)
     entry.grid(sticky='ew')
     return entry
-label('Solana mainnet · enter the exact Pump mint. Do not use a test mint.')
-mint=field()
-label('Reserve public key')
-wallet=field(address)
-label('Maximum additional SOL for purchases during this session (fees and rent extra)')
-budget=field()
-label('The reserve keeps 0.01 SOL aside when calculating buys. At 10 / 20 / 30 / 40% drawdowns it spends that percentage of the smaller of free SOL and remaining budget. At halfway recovery it permanently burns half the acquired inventory. At the old high it burns the rest. No sales.')
-label('Watch does not unlock any key. Live mode continues until stopped or this window closes. For coin reserves, live mode can also distribute 80/20 rewards when a positive payout is simulated. Never paste a private key into these fields.')
+if not automatic:
+    label('Solana mainnet · enter the exact Pump mint. Do not use a test mint.')
+    mint=field()
+    label('Reserve public key')
+    wallet=field(address)
+    label('Maximum additional SOL for purchases during this session (fees and rent extra)')
+    budget=field()
+    label('The reserve keeps 0.01 SOL aside when calculating buys. At 10 / 20 / 30 / 40% drawdowns it spends that percentage of the smaller of free SOL and remaining budget. At halfway recovery it permanently burns half the acquired inventory. At the old high it burns the rest. No sales.')
+    label('Watch does not unlock any key. Live mode continues until stopped or this window closes. For coin reserves, live mode can also distribute 80/20 rewards when a positive payout is simulated. Never paste a private key into these fields.')
 bar=ttk.Frame(win)
 bar.grid(sticky='ew',pady=12)
 out=tk.Text(win,height=11,width=75,wrap='word',state='disabled')
@@ -87,8 +89,13 @@ def run(live):
             if str(key.pubkey())!=pub:raise ValueError()
         except Exception:
             return messagebox.showerror('Key mismatch','Could not verify the key for this reserve. No session started.')
-    env={k:v for k,v in os.environ.items() if k.upper() not in ['NODE_OPTIONS','NODE_PATH','NODE_EXTRA_CA_CERTS','NODE_TLS_REJECT_UNAUTHORIZED','BURNONE_RPC']}
-    cmd=[node,'worker/run.mjs','--live' if live else '--watch',token,pub,str(int(cap))]
+    launch(token,pub,int(cap),key,live)
+def worker_env():
+    return {k:v for k,v in os.environ.items() if k.upper() not in ['NODE_OPTIONS','NODE_PATH','NODE_EXTRA_CA_CERTS','NODE_TLS_REJECT_UNAUTHORIZED','BURNONE_RPC']}
+def launch(token,pub,cap,key,live):
+    global child
+    env=worker_env()
+    cmd=[node,'worker/run.mjs','--live' if live else '--watch',token,pub,str(cap)]
     child=subprocess.Popen(cmd,cwd=repo,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env,
         creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),text=True,encoding='utf8',errors='replace')
     if key:child.stdin.write(base64.b64encode(bytes(key)).decode()+'\n')
@@ -98,13 +105,20 @@ def run(live):
 def halt():
     if child and child.poll() is None:child.terminate()
 def close():
+    if automatic:disarm()
     halt()
     win.destroy()
-watch=ttk.Button(bar,text='Watch only',command=lambda:run(False))
-start=ttk.Button(bar,text='Authorize live strategy',command=lambda:run(True))
-stop=ttk.Button(bar,text='Stop',command=halt)
-for button in [watch,start,stop]:button.pack(side='left',padx=(0,10))
+if automatic:
+    sys.path.insert(0,str(repo/'tools'))
+    import console_standby
+    disarm=console_standby.setup(win,bar,append,events,address,node,repo,worker_env,
+                                  unlock,launch,halt,lambda:child)
+else:
+    watch=ttk.Button(bar,text='Watch only',command=lambda:run(False))
+    start=ttk.Button(bar,text='Authorize live strategy',command=lambda:run(True))
+    stop=ttk.Button(bar,text='Stop',command=halt)
+    for button in [watch,start,stop]:button.pack(side='left',padx=(0,10))
+    poll()
 win.protocol('WM_DELETE_WINDOW',close)
-poll()
 if '--smoke' in sys.argv:win.withdraw();win.after(100,close)
 win.mainloop()

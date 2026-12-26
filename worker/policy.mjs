@@ -40,3 +40,17 @@ export function settle(s,order,receipt) {
     } else s.half=true
   }
 }
+
+// A rolling mandate is explicit and scoped to the official reserve.
+export function sessionCap(limit,official){
+  if(limit==='rolling' && official) return null
+  if(typeof limit!=='string' || !/^[1-9][0-9]{0,15}$/.test(limit) ||
+     BigInt(limit)>BigInt(Number.MAX_SAFE_INTEGER)) throw Error('Invalid approved SOL budget')
+  return BigInt(limit)
+}
+export function availableBudget(balance,spent,ceiling){
+  const free=balance>keep?balance-keep:0n
+  if(ceiling===null)return free
+  const left=ceiling>spent?ceiling-spent:0n
+  return left<free?left:free
+}
