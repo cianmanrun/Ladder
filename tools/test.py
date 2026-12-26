@@ -44,7 +44,7 @@ with sync_playwright() as pw:
                 assert text('.official-ca b')=='$ONEEXP'
                 assert '$ONEEXP' not in text('#trading')
                 assert text('.linkbar a')=='Launch a coin'
-                assert 'Launched on The $1 Experiment' in text('#launches')
+                assert 'Launched on BurnOne' in text('#launches')
                 wait('#trace svg')
                 wait('#gauge svg')
                 assert loc('#trading').get_attribute('data-mint') in loc('.test-mint').get_attribute('href')

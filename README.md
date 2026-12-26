@@ -1,4 +1,4 @@
-# The $1 Experiment
+# BurnOne · The $1 Experiment
 
 Two curves. One experiment. Can buybacks and burns bring them together at one dollar?
 

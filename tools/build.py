@@ -1,4 +1,4 @@
-"""Build the static The $1 Experiment site."""
+"""Build the static BurnOne site."""
 from pathlib import Path
 import html, json, re
 root=Path(__file__).resolve().parents[1]
@@ -18,18 +18,18 @@ def page(path,title,body,active='',module=''):
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>{html.escape(title)}{' · The $1 Experiment' if path else ''}</title>
-<meta name="description" content="Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
+<title>{html.escape(title)}{' · BurnOne' if path else ''}</title>
+<meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=od6"></head>
-<body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">The $1 Experiment</a>
+<link rel="stylesheet" href="{p}style.css?v=bo1"></head>
+<body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="share-x" href="https://x.com/intent/post?url=https%3A%2F%2Fcianmanrun.github.io%2FLadder%2F" target="_blank" rel="noopener noreferrer" title="Share this page on X" aria-label="Share this page on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a><span class="ca official-ca" aria-label="Official ticker $ONEEXP, contract address to be announced"><b>$ONEEXP</b><span>CA TBA</span></span>
 <a class="primary" href="{p}#find">Check a coin</a><button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">{body.replace('@/',p)}</main>
-<footer class="wrap"><span>The $1 Experiment · $ONEEXP</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
+<footer class="wrap"><span>BurnOne · $ONEEXP</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="{p}common.js?v=od4"></script>
-{f'<script type="module" src="{p}{module}.js?v=od6"></script>' if module else ''}
+{f'<script type="module" src="{p}{module}.js?v=bo1"></script>' if module else ''}
 </body></html>""")
 
 def form(name,placeholder,button):
@@ -50,9 +50,9 @@ def launch_list(home=False):
         name=html.escape(item['name'])
         symbol=html.escape(item['symbol'])
         rows.append(f'<tr><td data-label="Project"><a href="@/coin/?mint={addr}">{name}</a></td><td data-label="Symbol">${symbol}</td><td data-label="Mint"><a href="https://solscan.io/token/{addr}">{addr[:5]}…{addr[-5:]}</a></td><td data-label="Launch slot"><a href="https://solscan.io/tx/{sig}">{slot:,}</a></td></tr>')
-    heading='Launched on The $1 Experiment' if home else 'Project launches'
+    heading='Launched on BurnOne' if home else 'Project launches'
     action='<a href="@/coins/">View all coins</a>' if home and rows else '<a href="@/launch/">Launch a coin</a>'
-    body='<p>No coins have launched through The $1 Experiment yet.</p>'
+    body='<p>No coins have launched through BurnOne yet.</p>'
     if rows:
         body='<table><thead><tr><th>Project</th><th>Symbol</th><th>Mint</th><th>Launch slot</th></tr></thead><tbody>'+''.join(rows[:6] if home else rows)+'</tbody></table>'
     return f'<section id="launches"><div class="heading"><h2>{heading}</h2>{action}</div>{body}</section>'
@@ -73,14 +73,14 @@ lab="""<div class="lab">
 <div class="facts" id="numbers"><div><small>Tokens left</small><b id="left"></b></div><div><small>Implied price</small><b id="price"></b></div><div><small id="gap-label">Gap to $1</small><b id="gap"></b></div></div>
 <div class="assume"><label for="valuation">Fixed valuation</label><div><span>$</span><input id="valuation" inputmode="decimal" value="250,000,000" maxlength="21"></div><button id="cross" class="plain">Find $1 point</button></div>
 <p id="model-msg" role="status">Illustration only. Change the valuation or drag the slider. A burn cannot guarantee a higher price.</p></div>"""
-page('','The $1 Experiment',"""
+page('','BurnOne · The $1 Experiment',"""
 <section class="hero tracking"><div class="left">
 <h1>Can a coin burn<br>its way to <em>$1?</em></h1>
 <p class="intro">Two curves. One experiment. Can buybacks and burns bring them together at one dollar?</p>
 <div class="linkbar"><a href="launch/">Launch a coin</a><a href="coins/">Explore coins</a><a href="rules/">How it works</a></div>
 """+market+launch_list(True)+finder+guide+"""
 <section class="row"><div><h2>Check a burn.</h2><p>A transfer and a burn are different. Verify the mint, amount and authority in a finalized Solana transaction.</p></div><div><a href="proof/">Verify a burn on Solana</a><p>Only a successful burn reduces supply. A burn alone cannot prove a price change.</p><a href="history/">View project activity</a></div></section>""",module="market")
-page('coins/','Coins',"""<section class="lead"><h1>Coins</h1><p>Browse coins launched through The $1 Experiment or check a Solana mint.</p></section>"""+launch_list()+finder+"""
+page('coins/','Coins',"""<section class="lead"><h1>Coins</h1><p>Browse coins launched through BurnOne or check a Solana mint.</p></section>"""+launch_list()+finder+"""
 <section><div class="heading"><h2>Your watchlist</h2><div class="tabs" id="sort"><button data-by="price" aria-pressed="true">Price</button><button data-by="value">Valuation</button><button data-by="supply">Supply</button></div></div>
 <p>Saved only in this browser. Add a coin from its comparison page.</p><div id="watch"></div></section>
 """,'Coins')
@@ -111,7 +111,7 @@ page("rules/","Rules","""<section class="lead"><h1>What changes at $1?</h1><p>A 
 <li><b>What is live?</b><span>The test token chart, public token lookups, supply calculator and transaction checks are available. Launches, fee routing and automated orders are not enabled. The official ticker is $ONEEXP. Its contract address has not been announced. The test token shown on the homepage is a separate asset.</span></li>
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
 </ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>For each sample, we read total outstanding supply from a finalized Solana mint account. The black line multiplies that supply by the latest recent Jupiter close or a timestamped GeckoTerminal swap. If there is no recent trade, a DEX Screener quote observed near the block time is marked as a quote. The orange line multiplies the same supply by $1. This total-supply valuation can differ from circulating market cap. Both lines share a single USD axis. Log spacing shows ratios. Linear spacing shows absolute differences.<p>Only matched observations appear. Samples begin when tracking starts. The target stays flat if supply is unchanged. No supply is projected backward. Select a point to see the corresponding Solana block.</p></div></section>
-<section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from The $1 Experiment.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. The project has no verified burns or buybacks yet.</p></div></section>""",'Rules','rules')
+<section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. The project has no verified burns or buybacks yet.</p></div></section>""",'Rules','rules')
 page("launch/","Launch plan","""<section class="hero launch"><div><h1>Plan a coin’s path to <em>$1.</em></h1>
 <p class="intro">Prepare a launch with one billion tokens. Review the fee split and save your plan locally.</p>
 <form id="plan" novalidate>
@@ -125,8 +125,8 @@ page("launch/","Launch plan","""<section class="hero launch"><div><h1>Plan a coi
 <section><h2>Where creator fees would go</h2><div class="split"><div>80%</div><div>20%</div></div><div class="two"><div><b>Coin reserve</b><p>Buy back this coin on drawdowns and retire inventory during recoveries.</p></div><div><b>Protocol reserve</b><p>Fund the protocol’s own strategy. The proposed split leaves no direct creator payout.</p></div></div></section>"""+guide+"""
 <dialog id="review"><h2>Launch plan</h2><div id="review-data"></div><p>This export is a local draft. It does not create a token or configure fees on-chain.</p><div class="linkbar"><button id="download">Export JSON</button><button id="back" class="plain">Edit plan</button></div></dialog>""","Launch","launch")
 page('history/','Activity',"""
-<section class="lead"><h1>Activity</h1><p>Launches, creator fees, buybacks and burns on The $1 Experiment.</p></section>
-<section class="row"><div><h2>No transactions yet.</h2><p>The $1 Experiment has not issued a token or executed a buyback. The test market on the homepage is excluded from project activity.</p></div>
+<section class="lead"><h1>Activity</h1><p>Launches, creator fees, buybacks and burns on BurnOne.</p></section>
+<section class="row"><div><h2>No transactions yet.</h2><p>BurnOne has not issued a token or executed a buyback. The test market on the homepage is excluded from project activity.</p></div>
 <div><a href="@/coins/">View project launches</a><p>Checking a token, saving it to a watchlist or exporting a launch plan does not create a public record.</p></div></section>
 <section><h2>What counts as evidence?</h2><ol class="steps">
 <li><b>Launch</b><span>A successful creation transaction identifies the mint and its initial supply.</span></li>
