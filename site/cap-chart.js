@@ -2,6 +2,18 @@ import { observation, limits, at, historyPoints, coverage, gapChange } from './c
 import { $, rpc, request, supplyInfo } from './common.js?v=bo7'
 let mint = '',
   epoch = 0
+// Restore the same empty plot after a mint is cleared, even after live SVG rendering.
+const emptyFrame=document.querySelector('.empty-plot').cloneNode(true)
+const offsets={ '1h':['1h','45m','30m','15m'], '6h':['6h','4.5h','3h','1.5h'],
+  '24h':['24h','18h','12h','6h'], '7d':['7d','5.25d','3.5d','1.75d'] }
+export function emptyPlot(el,key) {
+  const frame=el.querySelector('.empty-plot')||emptyFrame.cloneNode(true)
+  if(!frame.parentNode)el.replaceChildren(frame)
+  if(frame.dataset.period===key)return
+  frame.dataset.period=key
+  const ticks=frame.querySelectorAll('.plot-times span')
+  offsets[key].forEach((v,i)=>ticks[i].textContent='−'+v)
+}
 const snapshots = new Map()
 const root = 'https://raw.githubusercontent.com/cianmanrun/Ladder/market-data/observations.json'
 const usd = (n) => '$' + n.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 4 })
@@ -183,11 +195,15 @@ function details(i) {
 }
 function render() {
   if (!mint) {
-    box.textContent='Awaiting supply data'
+    const key=($('cap-window').dataset.key||'24H').toLowerCase()
+    emptyPlot(box,key)
+    $('axis-note').textContent='Both lines use the same on-chain supply.'
+    $('cap-window').textContent=key.toUpperCase()+' · USD'
+    $('cap-window').removeAttribute('title')
     for(const id of ['cap-now','cap-one','progress','multiple']) $(id).textContent='TBA'
-    $('cap-time').textContent='Waiting for the official mint'
+    $('cap-time').textContent='Awaiting the official mint'
     $('cap-slot').hidden=true
-    $('next-level').textContent=$('cap-window').textContent=''
+    $('next-level').textContent=''
     return
   }
   const w = box.clientWidth,

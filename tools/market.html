@@ -4,8 +4,8 @@
 <div class="tabs" id="period" aria-label="Price history"><button data-window="1h">1H</button><button data-window="6h">6H</button><button data-window="24h" aria-pressed="true">24H</button><button data-window="7d">7D</button></div></div>
 <div class="chart-actions"><div class="tabs" id="kind"><button data-style="area" aria-pressed="true">Area</button><button data-style="candles" aria-pressed="false">Candles</button></div>
 <div class="overlays"><button id="trades" aria-pressed="true">Trades</button><button id="levels" aria-pressed="true">Levels</button></div></div>
-<div id="series" tabindex="-1" role="group" aria-label="USD price history. Use arrow keys to inspect closes."><div id="trace">Waiting for $BURNONE to launch</div><output id="cursor" hidden></output></div>
-<div class="mark-key"><span id="trade-key" hidden><i></i>Buy <i></i>Sell</span><span id="buy-key" hidden>▲ Buyback</span><span id="burn-key" hidden>▬ Verified burn</span><span id="level-key" hidden>Drawdown from range high</span></div>
+<div id="series" tabindex="-1" role="group" aria-label="USD price history. Use arrow keys to inspect closes."><div id="trace">{{plot}}</div><output id="cursor" hidden></output></div>
+<div class="mark-key"><span id="trade-key"><i></i>Buy <i></i>Sell</span><span id="buy-key">▲ Buyback</span><span id="burn-key">▬ Verified burn</span><span id="level-key">Drawdown from range high</span></div>
 <div id="trade-info" aria-live="polite"></div>
 <div class="sourcebar"><span id="series-status" role="status">Awaiting the official mint</span><button disabled id="refetch" class="text">Refresh</button></div>
 <div class="market-facts"><div><small>Market cap</small><b id="market-cap">TBA</b></div><div><small>24h volume</small><b id="day-volume">TBA</b></div><div><small>Total supply</small><b id="live-supply">TBA</b></div></div>
@@ -19,8 +19,8 @@
 <div><small>Market cap at $1</small><b id="cap-one">TBA</b></div>
 </div>
 <div class="scale-toggle"><span id="cap-window"></span><div class="tabs" id="cap-mode"><button data-scale="log" title="Equal steps represent equal multiples" aria-pressed="true">Log</button><button data-scale="linear" title="Equal steps represent equal dollar amounts" aria-pressed="false">Linear</button></div></div>
-<div id="gauge" data-mint="" tabindex="-1" role="group" aria-label="Market cap and market cap at one dollar, in USD. Inspect samples with arrow keys.">Awaiting supply data</div>
-<div class="sourcebar"><span id="cap-time">Waiting for a matched price and supply</span><a id="cap-slot" target="_blank" rel="noopener" hidden>Slot</a></div>
+<div id="gauge" data-mint="" tabindex="-1" role="group" aria-label="Market cap and market cap at one dollar, in USD. Inspect samples with arrow keys.">{{plot}}</div>
+<div class="sourcebar"><span id="cap-time">Awaiting the official mint</span><a id="cap-slot" target="_blank" rel="noopener" hidden>Slot</a></div>
 <div class="ruler-info"><div><small>Price / $1</small><b id="progress">TBA</b></div><div><small>To reach $1</small><b id="multiple">TBA</b></div></div>
 <p id="next-level"></p>
 <p class="scale-note"><span id="axis-note">Both lines use the same on-chain supply.</span> <a href="@/rules/#cap-method">Method</a></p>

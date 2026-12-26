@@ -9,7 +9,8 @@ def write(name,data):
     p.parent.mkdir(exist_ok=True,parents=True)
     p.write_text(data,encoding="utf8",newline="\n")
 asset=json.loads((root/'tools/asset.json').read_bytes())
-market=(root/'tools/market.html').read_text(encoding='utf8')
+empty_plot='<div class="empty-plot"><div class="plot-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span class="plot-unit">USD</span><strong>TBA</strong><div class="plot-times" aria-hidden="true"><span>−24h</span><span>−18h</span><span>−12h</span><span>−6h</span><span>Now</span></div></div>'
+market=(root/'tools/market.html').read_text(encoding='utf8').replace('{{plot}}',empty_plot)
 extra=json.loads((root/'tools/tracking.json').read_bytes())['additionalWallets']
 if not all(re.fullmatch('[1-9A-HJ-NP-Za-km-z]{32,44}',a) for a in extra) or len(set([asset['reserveWallet'],*extra]))!=len(extra)+1:
     raise ValueError('Invalid tracking wallets')
@@ -26,7 +27,7 @@ def page(path,title,body,active='',module=''):
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo12"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo14"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
@@ -36,7 +37,7 @@ def page(path,title,body,active='',module=''):
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="{p}common.js?v=bo7"></script>
 <script type="module" src="{p}official.js?v=bo13"></script>
-{f'<script type="module" src="{p}{module}.js?v=bo13"></script>' if module else ''}
+{f'<script type="module" src="{p}{module}.js?v=bo14"></script>' if module else ''}
 {f'<script type="module" src="{p}activity.js?v=bo13"></script>' if 'id="ledger"' in body else ''}
 {f'<script type="module" src="{p}registry.js?v=bo13"></script>' if 'data-protocol=' in body else ''}
 </body></html>""")

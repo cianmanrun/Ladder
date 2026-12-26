@@ -40,6 +40,7 @@ with sync_playwright() as pw:
     assert p.locator('.pump-buy').get_attribute('href')==expected
     assert p.locator('#burnone-x').get_attribute('href')=='https://x.com/burnonecoin'
  check(test)
+ assert p.locator('.empty-plot').count()==2
  start=time.monotonic()
  config.update(revision=2,officialMint=mint)
  p.evaluate('window.fakeWake.onmessage()')
@@ -57,6 +58,7 @@ with sync_playwright() as pw:
  print('cap series',round(time.monotonic()-start,2))
  p.wait_for_selector('#refetch:enabled')
  assert p.locator('#ticker').inner_text()=='$BURNONE'
+ assert p.locator('.empty-plot').count()==0
  print('new cap',p.locator('#cap-now').inner_text())
  config.update(revision=3,officialMint='invalid')
  p.evaluate("window.dispatchEvent(new Event('online'))")
@@ -75,6 +77,7 @@ with sync_playwright() as pw:
  p.wait_for_selector('html[data-token-revision="4"]')
  check(test)
  assert p.locator('#trace svg,#gauge svg').count()==0
+ assert p.locator('.empty-plot').count()==2
  assert p.locator('.official-ca').is_disabled()
  assert p.locator('#totals').is_hidden() and p.locator('#entries').inner_text()==''
  assert not errors,errors

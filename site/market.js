@@ -1,5 +1,5 @@
 import { onToken } from './official.js?v=bo13'
-import { resetCap, setWindow, setPrices, readSample, curveSample, addSample, cachedPool } from './cap-chart.js?v=bo13'
+import { emptyPlot, resetCap, setWindow, setPrices, readSample, curveSample, addSample, cachedPool } from './cap-chart.js?v=bo14'
 import { $, request, valid } from './common.js?v=bo7'
 const panel = $('trading')
 let mint = '',
@@ -204,7 +204,15 @@ function tradeDetails(i) {
     item.sig +
     '" target="_blank" rel="noopener">Transaction</a>'
 }
+function pendingMarket() {
+  emptyPlot($('trace'),current)
+  for(const id of ['trade-key','buy-key','burn-key'])$(id).hidden=!showTrades
+  $('level-key').hidden=!levels
+  $('series-status').textContent=(candles?'Candles':'Area')+' · Awaiting the official mint'
+  setWindow(current,windows[current][1]*windows[current][2])
+}
 function plot() {
+  if(!mint)return pendingMarket()
   if (points.length < 2) return
   if(waitingSeries&&candles){
     $('trace').textContent='Waiting for indexed OHLC candles. Switch to Area for observed quotes.'
@@ -632,6 +640,7 @@ $('period').onclick = (e) => {
   xs = []
   points = []
   $('trade-info').textContent = ''
+  if(!mint)return pendingMarket()
   $('trace').textContent = 'Loading ' + key + ' prices…'
   $('delta').textContent = ''
   $('series-status').textContent = 'Reading market history…'
@@ -693,8 +702,7 @@ onToken((official) => {
   if (!mint) {
     $('refetch').disabled=true
     for(const id of ['last-price','market-cap','live-supply','day-volume']) $(id).textContent='TBA'
-    $('trace').textContent='Waiting for $BURNONE to launch'
-    $('series-status').textContent='Awaiting the official mint'
+    pendingMarket()
     return
   }
   refresh()

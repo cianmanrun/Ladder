@@ -105,7 +105,24 @@ with sync_playwright() as pw:
                     assert not loc('#cursor').is_visible()
                     click('#refetch');wait('#refetch:enabled')
                 else:
-                    assert 'Waiting for $BURNONE' in text('#trace')
+                    assert loc('#trace .empty-plot,#gauge .empty-plot').count()==2
+                    for chart in ('#trace','#gauge'):
+                        assert loc(chart+' .plot-grid').is_visible()
+                        assert loc(chart).bounding_box()['height']>=200
+                        assert text(chart+' strong')=='TBA'
+                    for period in ('1h','6h','7d','24h'):
+                        click('[data-window="'+period+'"]')
+                        assert loc('.empty-plot[data-period="'+period+'"]').count()==2
+                    click('[data-style="candles"]')
+                    assert 'Candles' in text('#series-status')
+                    click('[data-style="area"]')
+                    click('#trades')
+                    assert loc('#trade-key').is_hidden()
+                    click('#trades')
+                    assert loc('#trade-key').is_visible()
+                    click('button[data-scale="linear"]')
+                    assert loc('button[data-scale="linear"]').get_attribute('aria-pressed')=='true'
+                    click('button[data-scale="log"]')
                     assert not loc('#gauge svg,#trace svg').count()
                     assert not loc('.market-mint').get_attribute('href')
                     assert text('#cap-now')==text('#last-price')=='TBA'
