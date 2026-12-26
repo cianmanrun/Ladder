@@ -1,5 +1,5 @@
 import { $, facts } from './common.js?v=od4'
-import { note } from './note.js?v=od5'
+import { note } from './note.js?v=bo1'
 note($('note'))(0)
 const val = (id) => $(id).value.trim(),
   message = (s) => ($('plan-msg').textContent = s)
