@@ -13,7 +13,7 @@ assert.deepEqual(
   budget(1000000000).rows.map((r) => r.spend),
   [80000000, 144000000, 172800000, 161280000],
 )
-import { observation, limits, at, coverage, focusAxis, gapChange } from '../site/capital.mjs'
+import { observation, limits, at, coverage, historyPoints, gapChange } from '../site/capital.mjs'
 for (const price of [0.000001, 0.75, 1, 2.4]) {
   const p = observation([1200, 9000, '90000000', 6, 1199, price])
   assert.equal(p.target, 90)
@@ -40,37 +40,39 @@ for (const price of [0.066, 0.25, 0.75, 1, 1.15]) {
   const bounds = limits([...series, point], false)
   assert.ok(Math.abs(at(point.actual, bounds, false) / at(point.target, bounds, false) - price) < 1e-12)
 }
-for (const sample of [series, [series[0]], series.map((r) => ({ ...r, actual: r.actual * 20 }))]) {
-  const { bounds: b, offset } = focusAxis(sample, 300)
-  assert.ok(b.cut < b.resume)
-  assert.ok(
-    Math.abs(
-      (offset(b.cut) - offset(b.min)) / (b.cut - b.min) -
-        (offset(b.max) - offset(b.resume)) / (b.max - b.resume),
-    ) < 1e-10,
-  )
-  for (const row of sample) {
-    for (const v of [row.actual, row.target]) assert.ok(offset(v) >= 0 && offset(v) <= 300)
-    assert.equal(Math.sign(offset(row.actual) - offset(row.target)), Math.sign(row.actual - row.target))
-  }
+const hist = {
+  anchor: [100, 500, '90', 0],
+  creation: { raw: '110', t: 1 },
+  burns: [{ t: 50, raw: '10', slot: 450, sig: 'known' }],
 }
-for (const p of [0.999, 1, 1.001]) {
-  const { bounds, offset } = focusAxis([{ actual: p, target: 1 }], 280)
-  assert.equal(bounds.cut, undefined)
-  assert.equal(Math.sign(offset(p) - offset(1)), Math.sign(p - 1))
-}
-const cross = focusAxis(
+const points = [
+  { t: 100, slot: 500, supply: 90 },
+  { t: 150, slot: 550, supply: 90 },
+  { t: 190, slot: 590, supply: 80 },
+]
+const prices = [5, 45, 95, 105, 155, 195].map((t) => ({ t, v: 0.5 }))
+const backfill = historyPoints(points, prices, 10, 'Jupiter', hist)
+assert.deepEqual(
+  backfill.map((r) => [r.t, r.supply, r.actual, r.bound]),
   [
-    { actual: 70, target: 100 },
-    { actual: 100, target: 100 },
-    { actual: 101, target: 99 },
+    [14, 100, 50, true],
+    [54, 90, 45, true],
+    [104, 90, 45, false],
+    [114, 90, 45, false],
   ],
-  280,
 )
-assert.equal(cross.bounds.cut, undefined)
+assert.deepEqual(
+  historyPoints(points, prices, 10, 'Jupiter', { ...hist, burns: [...hist.burns, ...hist.burns] }),
+  [],
+)
+assert.deepEqual(historyPoints(points.slice(1), prices, 10, 'Jupiter', hist), [])
+for (const p of [0.999, 1, 1.001]) {
+  const b = limits([{ actual: p, target: 1 }], true)
+  assert.equal(Math.sign(at(p, b, true) - at(1, b, true)), Math.sign(p - 1))
+}
 assert.ok(gapChange(series[0], series[1]) > 0)
 assert.ok(gapChange(series[0], series[2]) < 0)
 assert.equal(gapChange({ target: 100, actual: 90 }, { target: 100, actual: 110 }), 0)
 assert.equal(coverage(622), '10m')
 assert.equal(coverage(3900), '1h 5m')
-console.log('Market cap scale, axis break, gap and coverage checks passed')
+console.log('Market cap continuous scale, burn reconstruction, gap and coverage checks passed')

@@ -1,4 +1,4 @@
-import { setWindow, readSample, addSample, cachedPool } from './cap-chart.js?v=bo4'
+import { setWindow, setPrices, readSample, addSample, cachedPool } from './cap-chart.js?v=bo5'
 import { $, request, valid, rpc } from './common.js?v=od4'
 const mint = $('trading').dataset.mint
 const windows = {
@@ -562,6 +562,7 @@ async function refresh(full = true) {
     : 'Waiting for a matching quote'
   if (data) {
     points = data.rows
+    setPrices(key, points, windows[key][2], data.source)
     const last = points.at(-1)
     quote(sample?.p ?? last.v, points[0].v)
     plot()

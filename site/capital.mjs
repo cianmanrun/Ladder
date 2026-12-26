@@ -30,32 +30,72 @@ export function limits(rows, log) {
   const low = Math.min(...rows.map((r) => Math.min(r.actual, r.target)))
   return { min: Math.min(logMax / 100, 10 ** Math.floor(Math.log10(low))), max: logMax }
 }
-// Skip only a range containing neither series. Both sides keep the same dollars per pixel.
-export function focusLimits(rows) {
-  const series = ['target', 'actual']
-    .map((key) => {
-      const v = rows.map((r) => r[key])
-      return { lo: Math.min(...v), hi: Math.max(...v) }
-    })
-    .sort((a, b) => a.lo - b.lo)
-  const [a, b] = series
-  const extent = Math.max(a.hi, b.hi)
-  const pad = Math.max((a.hi - a.lo + (b.hi - b.lo)) * 0.24, a.hi * 0.0006, extent * 0.000005)
-  const min = Math.max(0, a.lo - pad),
-    max = extent + pad
-  const cut = a.hi + pad,
-    resume = b.lo - pad
-  if (resume - cut <= Math.max((max - min) * 0.5, extent * 0.01)) return { min, max }
-  return { min, max, cut, resume }
-}
-export function focusAxis(rows, height) {
-  const bounds = focusLimits(rows)
-  const { min, max, cut, resume } = bounds
-  if (cut === undefined) return { bounds, offset: (v) => (height * (v - min)) / (max - min) }
-  const gap = 36
-  const scale = (height - gap) / (cut - min + (max - resume))
-  const offset = (v) => (v <= cut ? (v - min) * scale : v >= resume ? height - (max - v) * scale : NaN)
-  return { bounds, offset }
+// A close is never treated as an observed supply. Before the first reading,
+// the known burns give a lower bound. After it, only use equal bracketing reads.
+export function historyPoints(live, prices, step, source, history) {
+  if (!live.length || !prices.length || !history?.anchor || !Number.isInteger(step) || step <= 0) return []
+  const [time, slot, raw, decimals] = history.anchor
+  if (
+    !history.creation ||
+    !Array.isArray(history.burns) ||
+    !/^\d+$/.test(raw) ||
+    !Number.isSafeInteger(time) ||
+    !Number.isSafeInteger(slot) ||
+    !Number.isInteger(decimals) ||
+    decimals < 0 ||
+    decimals > 18 ||
+    !live.some((r) => r.slot === slot && r.t === time && r.supply === Number(raw) / 10 ** decimals)
+  )
+    return []
+  const burns = history.burns
+  const known = new Set()
+  let units = BigInt(raw)
+  for (const b of burns) {
+    if (
+      !b.sig ||
+      known.has(b.sig) ||
+      !Number.isSafeInteger(b.t) ||
+      b.t > time ||
+      b.t < history.creation.t ||
+      !/^\d+$/.test(b.raw) ||
+      b.slot > slot
+    )
+      return []
+    known.add(b.sig)
+  }
+  const results = []
+  const times = new Set(live.map((r) => r.t))
+  let k = live.length - 1,
+    j = burns.length - 1
+  for (let i = prices.length - 1; i >= 0; i--) {
+    const p = prices[i].v,
+      t = prices[i].t + step - 1
+    if (
+      !Number.isSafeInteger(t) ||
+      t < history.creation.t ||
+      t >= live.at(-1).t ||
+      times.has(t) ||
+      !Number.isFinite(p) ||
+      p <= 0
+    )
+      continue
+    let supply,
+      anchor,
+      bound = t < time
+    if (bound) {
+      while (j >= 0 && burns[j].t > t) units += BigInt(burns[j--].raw)
+      if (units > BigInt(history.creation.raw)) return []
+      supply = Number(units) / 10 ** decimals
+      anchor = slot
+    } else {
+      while (k >= 0 && live[k].t > t) k--
+      if (k < 0 || !live[k + 1] || live[k].supply !== live[k + 1].supply) continue
+      supply = live[k].supply
+      anchor = live[k].slot
+    }
+    results.push({ t, anchor, p, supply, actual: p * supply, target: supply, trade: t, source, bound, step })
+  }
+  return results.reverse()
 }
 export function gapChange(first, point) {
   return Math.abs(first.target - first.actual) - Math.abs(point.target - point.actual)

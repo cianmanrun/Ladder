@@ -48,7 +48,8 @@ with sync_playwright() as pw:
                 wait('#trace svg')
                 wait('#gauge svg')
                 wait('#refetch:enabled')
-                assert loc('#gauge svg').get_attribute('data-scale')=='focus'
+                assert loc('#gauge svg').get_attribute('data-scale')=='log'
+                assert '//' not in text('#gauge') and loc('button[data-scale=focus]').count()==0
                 assert loc('#gauge [data-zoom]').count()==0
                 def check_readout():
                     value=lambda k:float(loc(k).get_attribute('title')[1:].replace(',',''))
@@ -68,7 +69,7 @@ with sync_playwright() as pw:
                 loc('#gauge').hover(position={'x':6, 'y':44})
                 assert loc('#cap-probe circle').count()==2
                 check_readout()
-                assert abs(ratio*100/float(text('#progress')[:-1].replace(',',''))-1)<0.001
+                assert abs(ratio-float(text('#progress')[:-1].replace(',',''))/100)<max(ratio*0.001,0.000001)
                 loc('#cap-now').hover()
                 assert loc('#cap-probe circle').count()==0
                 assert loc('#trading').get_attribute('data-mint') in loc('.test-mint').get_attribute('href')
