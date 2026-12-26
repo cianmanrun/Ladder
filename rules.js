@@ -1,5 +1,5 @@
-import './lab.js?v=od4'
-import { $, facts, table } from './common.js?v=od4'
+import './lab.js?v=bo7'
+import { $, facts, table } from './common.js?v=bo7'
 import { budget } from './model.mjs'
 const amount = (v) => +(v / 1e9).toFixed(9) + ' SOL'
 const input = $('budget')

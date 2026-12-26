@@ -1,6 +1,4 @@
-import { $, facts } from './common.js?v=od4'
-import { note } from './note.js?v=bo1'
-note($('note'))(0)
+import { $, facts } from './common.js?v=bo7'
 const val = (id) => $(id).value.trim(),
   message = (s) => ($('plan-msg').textContent = s)
 let image = '',
@@ -17,6 +15,12 @@ $('plan').oninput = () => {
   const n = amount()
   $('buy').textContent = n === null ? '0–20 SOL' : n / 1e9 + ' SOL'
   $('cost').textContent = n === null ? 'Check first buy' : (n + 10000000) / 1e9 + ' SOL'
+  $('preview-name').textContent = val('name') || 'Your coin'
+  $('preview-ticker').textContent = '$' + (val('symbol') || 'TICKER')
+  $('preview-initial').textContent = Array.from(val('name') || val('symbol') || '?')[0].toUpperCase()
+  $('preview-description').textContent = val('description')
+  $('preview-description').hidden = !val('description')
+  $('preview-buy').textContent = $('buy').textContent
   message('')
 }
 $('pick').onclick = () => $('file').click()
@@ -25,6 +29,7 @@ $('file').onchange = async () => {
   if (!f) return
   $('file').value = ''
   image = ''
+  $('preview-image').hidden = true
   $('picture').hidden = true
   if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type) || f.size > 12e6)
     return message('Choose a PNG, JPG, GIF or WebP image under 12 MB.')
@@ -40,6 +45,8 @@ $('file').onchange = async () => {
     ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, 512, 512)
     im.close()
     image = c.toDataURL('image/jpeg', 0.92)
+    $('preview-image').src = image
+    $('preview-image').hidden = false
     $('picture').src = image
     $('picture').hidden = false
     message('')
@@ -67,7 +74,7 @@ $('plan').onsubmit = (e) => {
   const n = amount()
   if (n === null) return fail('first', 'First buy must be between 0 and 20 SOL with at most nine decimals.')
   draft = {
-    format: 'one-dollar-plan/1',
+    format: 'burnone-plan/1',
     status: 'draft',
     name: val('name'),
     symbol: val('symbol'),
