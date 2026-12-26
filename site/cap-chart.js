@@ -1,4 +1,4 @@
-import { observation, limits, at } from './capital.mjs'
+import { observation, limits, at } from './capital.mjs?v=od6'
 import { $, rpc, request, supplyInfo } from './common.js?v=od4'
 const mint = $('trading').dataset.mint
 const snapshots = new Map()
@@ -14,7 +14,7 @@ let span = 86400,
   rows = [],
   focus = -1,
   lastRemote = 0
-export async function readSample() {
+export async function readSample(market) {
   const s = await supplyInfo(mint)
   const t = await rpc('getBlockTime', [s.slot])
   if (!Number.isInteger(t) || Math.abs(time() - t) > 240) throw Error('Block time unavailable')
@@ -23,10 +23,14 @@ export async function readSample() {
     mint +
     '?' +
     new URLSearchParams({ interval: '1_SECOND', baseAsset: 'USD', candles: 10, to: ymd(t) })
-  const q = await request(u)
-  const last = q.candles.filter((c) => c.time < t && c.close > 0).sort((a, b) => b.time - a.time)[0]
-  if (!last) return null
-  return observation([t, s.slot, s.raw.toString(), s.decimals, last.time, +last.close])
+  const q = await request(u).catch(() => null)
+  const last = q?.candles
+    ?.filter((c) => c.time < t && t - c.time <= 180 && c.close > 0)
+    .sort((a, b) => b.time - a.time)[0]
+  const row = [t, s.slot, s.raw.toString(), s.decimals]
+  if (last) return observation([...row, last.time, +last.close])
+  const pair = await market
+  return pair ? observation([...row, pair.observedAt, +pair.priceUsd, 'dex']) : null
 }
 export let cachedPool = null
 async function fetchRows(url) {
@@ -74,12 +78,20 @@ function details(i) {
     o.p +
     ' USD · Supply ' +
     o.supply.toLocaleString('en-US', { maximumFractionDigits: 9 }) +
-    ' · Trade ' +
+    (o.source === 'dex'
+      ? ' · DEX Screener quote read '
+      : o.source === 'gecko'
+        ? ' · GeckoTerminal swap '
+        : ' · Jupiter close ') +
     ts(o.trade) +
     ' UTC'
   $('cap-now').title = '$' + o.actual.toLocaleString('en-US')
   $('cap-one').title = '$' + o.target.toLocaleString('en-US')
-  $('cap-time').textContent = ts(o.t) + ' UTC' + (!active && time() - o.t > 240 ? ' · Delayed' : '')
+  $('cap-time').textContent =
+    ts(o.t) +
+    ' UTC' +
+    (o.source === 'dex' ? ' · DEX quote' : '') +
+    (!active && time() - o.t > 240 ? ' · Delayed' : '')
   $('cap-slot').hidden = false
   $('cap-slot').href = 'https://solscan.io/block/' + o.slot
   $('cap-slot').textContent = 'Slot ' + o.slot
@@ -248,5 +260,5 @@ $('cap-mode').onclick = (e) => {
   render()
 }
 new ResizeObserver(render).observe(box)
-fetchRows('./observations.json')
+fetchRows('./observations.json?mint=' + mint)
 addSample(null)

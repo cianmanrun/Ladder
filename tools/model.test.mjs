@@ -25,3 +25,7 @@ for (const price of [0.000001, 0.75, 1, 2.4]) {
 }
 for (const time of [0, 1200, 1300]) assert.equal(observation([1200, 9000, '100', 2, time, 0.5]), null)
 console.log('Supply, budget and crossing checks passed')
+
+assert.equal(observation([1200, 9000, '100', 2, 1204, 0.5, 'dex']).actual, 0.5)
+assert.equal(observation([1200, 9000, '100', 2, 1291, 0.5, 'dex']), null)
+assert.equal(observation([1200, 9000, '100', 2, 1199, 0.5, 'gecko']).source, 'gecko')

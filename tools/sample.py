@@ -50,11 +50,28 @@ def collect(rows):
     data = fetch(f'https://datapi.jup.ag/v2/charts/{MINT}?interval=1_SECOND&baseAsset=USD&candles={n}&to={stamp}')
     return [x for r in rows if (x:=priced(r, data['candles']))]
 
-def pool_swaps():
-    """Keep only time, side, executed price, USD amount and transaction signature."""
+def main_pair():
     pairs = fetch('https://api.dexscreener.com/tokens/v1/solana/' + MINT)
     eligible = [p for p in pairs if p.get('baseToken', {}).get('address') == MINT and p.get('chainId')=='solana']
-    pool = max(eligible, key=lambda p:(p.get('liquidity') or {}).get('usd', 0))['pairAddress']
+    return max(eligible, key=lambda p:(p.get('liquidity') or {}).get('usd', 0))
+
+def snapshot():
+    row=supply()
+    try:
+        last=collect([row])
+        if last:
+            return last[0]
+    except (ValueError, KeyError, subprocess.CalledProcessError):
+        pass
+    # A quote observation has its own fetch time and is never a reported swap.
+    price=float(main_pair()['priceUsd'])
+    observed=int(time.time())
+    if abs(observed-row[0])>90 or not math.isfinite(price) or price<=0:
+        raise RuntimeError('No recent matched quote')
+    return row+[observed,price,'dex']
+
+def pool_swaps():
+    pool=main_pair()['pairAddress']
     if not pool.isalnum() or len(pool)>44:
         raise ValueError('Unexpected pool address')
     swaps={}
@@ -82,9 +99,7 @@ if __name__ == '__main__':
     path = Path(sys.argv[1])
     existing = json.loads(path.read_bytes()) if path.exists() else {}
     before = existing.get('rows', []) if existing.get('mint') == MINT else []
-    last = collect([supply()])
-    if not last:
-        raise RuntimeError('No recent price available')
+    last = [snapshot()]
     now = last[0][0]
     records = {row[1]:row for row in before+last if now-8*86400 <= row[0] <= now}
     output = dict(mint=MINT, rows=sorted(records.values()))

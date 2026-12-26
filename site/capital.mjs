@@ -1,12 +1,12 @@
 export function observation(row) {
   if (!Array.isArray(row)) return null
-  const [t, slot, raw, decimals, trade, p] = row
+  const [t, slot, raw, decimals, trade, p, source = 'jupiter'] = row
   if (
     ![t, slot, trade, decimals].every(Number.isSafeInteger) ||
     slot <= 0 ||
     t <= 0 ||
-    trade >= t ||
-    t - trade > 180 ||
+    !['jupiter', 'dex', 'gecko'].includes(source) ||
+    (source === 'dex' ? Math.abs(t - trade) > 90 : trade >= t || t - trade > 180) ||
     decimals < 0 ||
     decimals > 18 ||
     typeof raw !== 'string' ||
@@ -17,7 +17,7 @@ export function observation(row) {
     return null
   const supply = Number(raw) / 10 ** decimals
   return supply > 0 && Number.isFinite(supply * p)
-    ? { t, slot, trade, p, supply, actual: p * supply, target: supply }
+    ? { t, slot, trade, p, source, supply, actual: p * supply, target: supply }
     : null
 }
 export function limits(rows, log) {
