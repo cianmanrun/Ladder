@@ -27,6 +27,7 @@ jobs:
           python3 -B tools/sample.py "$RUNNER_TEMP/observations.json" "$RUNNER_TEMP/token.json"
           test "$(git ls-remote origin refs/heads/token-config | cut -f1)" = "$config" || exit 0
           blob=$(git hash-object -w "$RUNNER_TEMP/observations.json")
+          if [ "$blob" = "$(git rev-parse "$base:observations.json")" ]; then exit 0; fi
           tree=$(printf '100644 blob %s\tobservations.json\n' "$blob" | git mktree)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

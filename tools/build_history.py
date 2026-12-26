@@ -6,7 +6,7 @@ An optional directory can contain finalized getTransaction jsonParsed results.
 import argparse
 import json
 from pathlib import Path
-from sample import MINT, ROOT, rpc
+from sample import ROOT, rpc
 
 TOKEN = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 SITE = ROOT/'site'
@@ -16,7 +16,8 @@ parser.add_argument('--cache', type=Path)
 args = parser.parse_args()
 path = SITE/'burn-history.json'
 feed = json.loads((SITE/'observations.json').read_bytes())
-assert feed['mint'] == MINT
+MINT=feed['mint']
+assert MINT and feed['rows'], 'Provide a verified market snapshot first'
 anchor = feed['rows'][0][:4]
 if args.signatures:
     signatures = json.loads(args.signatures.read_bytes())

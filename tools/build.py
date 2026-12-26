@@ -8,12 +8,10 @@ def write(name,data):
     p.parent.mkdir(exist_ok=True,parents=True)
     p.write_text(data,encoding="utf8",newline="\n")
 asset=json.loads((root/'tools/asset.json').read_bytes())
-mint=asset['mint']
-test_symbol=html.escape(asset['symbol'])
-market=(root/'tools/market.html').read_text(encoding='utf8').replace('TOKEN',mint).replace('SHORTADDRESS',mint[:4]+'…'+mint[-4:]).replace('SYMBOL',test_symbol).replace('BURNS',html.escape(','.join(asset.get('burns',[]))))
-backfill=site/'burn-history.json'
-if backfill.exists() and json.loads(backfill.read_bytes())['mint']==mint:
-    market=market.replace('id="trading"', 'id="trading" data-history="true"')
+market=(root/'tools/market.html').read_text(encoding='utf8')
+extra=json.loads((root/'tools/tracking.json').read_bytes())['additionalWallets']
+if not all(re.fullmatch('[1-9A-HJ-NP-Za-km-z]{32,44}',a) for a in extra) or len(set([asset['reserveWallet'],*extra]))!=len(extra)+1:
+    raise ValueError('Invalid tracking wallets')
 pump='https://pump.fun/'
 ca_button='<button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button>'
 def page(path,title,body,active='',module=''):
@@ -27,7 +25,7 @@ def page(path,title,body,active='',module=''):
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo9"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo10"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
@@ -36,8 +34,8 @@ def page(path,title,body,active='',module=''):
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="{p}common.js?v=bo7"></script>
 <script type="module" src="{p}official.js?v=bo7"></script>
-{f'<script type="module" src="{p}{module}.js?v=bo9"></script>' if module else ''}
-{f'<script type="module" src="{p}activity.js?v=bo8"></script>' if 'id="ledger"' in body else ''}
+{f'<script type="module" src="{p}{module}.js?v=bo10"></script>' if module else ''}
+{f'<script type="module" src="{p}activity.js?v=bo10"></script>' if 'id="ledger"' in body else ''}
 {f'<script type="module" src="{p}registry.js?v=bo9"></script>' if 'data-protocol=' in body else ''}
 </body></html>""")
 
@@ -53,8 +51,8 @@ def launch_list(home=False):
         addr, sig, slot=item["mint"],item["signature"],item["slot"]
         if (not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,44}',addr)
             or not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{64,88}',sig)
-            or not isinstance(slot,int) or slot<=0 or addr in seen or addr==mint):
-            raise ValueError("Invalid, duplicate or test launch")
+            or not isinstance(slot,int) or slot<=0 or addr in seen):
+            raise ValueError("Invalid, duplicate launch")
         seen.add(addr)
         name=html.escape(item['name'])
         symbol=html.escape(item['symbol'])
@@ -96,10 +94,11 @@ lab="""<div class="lab">
 <p id="model-msg" role="status">Illustration only. Change the valuation or drag the slider. A burn cannot guarantee a higher price.</p></div>"""
 def ledger(full=False):
     wallet=asset['reserveWallet']
+    links=''.join(f'<span>Wallet {i} <a href="https://solscan.io/account/{a}" title="{a}" target="_blank" rel="noopener noreferrer">{a[:5]}…{a[-5:]}</a></span>' for i,a in enumerate(extra,2))
     controls='<div id="filters" role="group" aria-label="Activity type" hidden><button aria-pressed="true">All</button><button aria-pressed="false">Buyback</button><button aria-pressed="false">Burn</button></div>' if full else ''
     more='<a href="@/coins/">View launches</a>' if full else '<a href="@/history/">All activity</a>'
-    return f"""<section id="ledger" data-wallet="{wallet}" data-size="{12 if full else 5}">
-<div class="ledger-head"><h2>Buybacks &amp; Burns</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="{wallet}" href="https://solscan.io/account/{wallet}">{wallet[:5]}…{wallet[-5:]}</a></div></div>
+    return f"""<section id="ledger" data-wallet="{wallet}" data-start-slot="486182878" data-extra="{",".join(extra)}" data-size="{12 if full else 5}">
+<div class="ledger-head"><h2>Buybacks &amp; Burns</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="{wallet}" href="https://solscan.io/account/{wallet}">{wallet[:5]}…{wallet[-5:]}</a>{links}</div></div>
 <div id="totals" class="facts" hidden></div>
 {controls}
 <p id="sync" role="status">Checking the official mint…</p>
@@ -146,9 +145,9 @@ page("rules/","Rules","""<section class="lead"><h1>What changes at $1?</h1><p>A 
 <li><b>Recovery</b><span>Measure the rebound from the lowest observed price back toward the reference high. For example, after a drop from 100 to 60, burn half the tracked units at 80. At 100, burn everything left in the strategy. A direct jump to 100 skips the intermediate burn. Unrelated token deposits are excluded. Do not sell the inventory.</span></li>
 <li><b>Reset</b><span>After a full recovery, start tracking a fresh high. A deeper low resets the recovery distance, without repeating a completed burn or buy tier. No fees means no new funding.</span></li>
 <li><b>When orders wait</b><span>The operator skips orders smaller than 0.0001 SOL, larger than 1% of quote depth or failing price and balance checks. It waits for finality before processing another order. A failed or ambiguous transaction needs reconciliation. Running the website alone cannot trade.</span></li>
-<li><b>What is live?</b><span>The test token chart, public token lookups, supply calculator and transaction checks are available. The launch form requests wallet approval on Solana mainnet. A launch locks fee recipients. Each reserve owner runs the strategy independently. The public feed reports finalized actions only. Market previews are excluded.</span></li>
+<li><b>What is live?</b><span>Market charts start with the official mint. Public token lookups, the supply calculator and transaction checks are available. The launch form requests wallet approval on Solana mainnet. A launch locks fee recipients. Each reserve owner runs the strategy independently. The public feed reports finalized actions only.</span></li>
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
-</ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>For each sample, we read total outstanding supply from a finalized Solana mint account. The black line multiplies that supply by the latest recent Jupiter close or a timestamped GeckoTerminal swap. If there is no recent trade, a DEX Screener quote observed near the block time is marked as a quote. The orange line multiplies the same supply by $1. This total-supply valuation can differ from circulating market cap. Both lines use one continuous USD scale. Log shows each power of ten. Linear shows equal dollar intervals starting at zero. Both lines meet only when the price is $1.<p>For the selected test mint, the creation transaction shows that minting was disabled. We take the earliest finalized supply reading and add back confirmed burns after each earlier candle close. These are lower bounds because some burns may be missing. We multiply that supply by the historical USD close for the black line and by $1 for the orange line. Open Source on an earlier point for the signed transaction IDs.</p><p>Between identical supply readings we can also use completed market candles. The last point always uses a direct observation. A gap longer than 30 minutes or one full candle, whichever is longer, breaks the line. The price divided by $1 is the fraction of the target, even when supply is uncertain.</p></div></section>
+</ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>Each observation matches a finalized supply reading with a USD price. The black line is price multiplied by that supply. The orange line uses the same supply at $1 per token. Their ratio is the token price in dollars.<p>Gaps reflect missing observations. The chart starts when the official mint is published and enough price and supply readings are available.</p></div></section>
 <section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. Project transactions appear in Activity.</p></div></section>""",'Rules','rules')
 page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a coin</h1>
 <p class="intro">Create one billion tokens on Pump.fun. Launch on Solana with a fixed 80 / 20 creator fee split.</p>
@@ -168,10 +167,10 @@ page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a
 <p>Solana mainnet · 80 / 20 fee split. Publishing makes the metadata public even if you cancel later. When needed, approve an address table first, then the launch. Table rent is charged separately.</p>
 <button id="download" class="text">Export JSON draft</button>"""+approval+"""</dialog>""","Launch","launch")
 page('history/','Activity',"""
-<section class="lead"><h1>Activity</h1><p>Follow the BurnOne reserve on Solana. Each entry links to a finalized transaction.</p></section>"""+ledger(True)+"""
+<section class="lead"><h1>Activity</h1><p>Follow both BurnOne wallets on Solana. Each entry links to a finalized transaction.</p></section>"""+ledger(True)+"""
 <section><h2>What counts as evidence?</h2><ol class="steps">
 <li><b>Launch</b><span>A successful creation transaction identifies the mint and its initial supply.</span></li>
 <li><b>Creator fees</b><span>Confirmed transfers must link the fee source to a project reserve. An unrelated deposit does not count.</span></li>
-<li><b>Buyback</b><span>Direct Pump.fun and PumpSwap buys must pay SOL or wrapped SOL and receive $BURNONE in the reserve. Totals include swap fees and exclude network fees and account rent. Routed swaps are excluded.</span></li>
-<li><b>Burn</b><span>The reserve must sign a successful SPL burn of its own $BURNONE. Transfers and burns by other holders are excluded.</span></li>
+<li><b>Buyback</b><span>Tracked wallets must spend SOL or wrapped SOL and receive $BURNONE on Pump.fun or PumpSwap. This includes GMGN orders with a verifiable Pump swap. Totals include swap fees and exclude network fees and account rent. Separate tips, interface fees and unsupported routes are excluded.</span></li>
+<li><b>Burn</b><span>A tracked wallet must sign a successful SPL burn of its own $BURNONE. Transfers and burns by other holders are excluded.</span></li>
 </ol><div class="linkbar"><a href="@/proof/">Check a burn</a><a href="@/rules/">Read the method</a></div></section>""",'Activity')

@@ -66,3 +66,27 @@ tx.meta.innerInstructions[0].instructions = [transfers[0],{programId:'1111111111
   parsed:{type:'transfer',info:{source:'reserve',destination:'curve',lamports:5000}}}]
 assert.equal(parse()[0].paid,5000n)
 console.log('Reserve attribution, buy, burn, deposits, instruction checks and integer amounts passed')
+
+// A router can include other payments at the same stack height. Only the
+// Pump subcall and its descendant transfers constitute the swap.
+const {trackedReceipts}=await import('../site/ledger.mjs')
+const pumpBuy={...buy,stackHeight:2}
+const legs=tx.meta.innerInstructions[0].instructions.map(x=>({...x,stackHeight:3}))
+const tip={...legs[1],stackHeight:2}
+tx.transaction.message.instructions=[{programId:'router',accounts:[]}]
+tx.meta.innerInstructions=[{index:0,instructions:[pumpBuy,...legs,tip]}]
+const watched=['primary','reserve','reserve']
+assert.equal(trackedReceipts(tx,'id',watched,'mint').length,1)
+assert.equal(trackedReceipts(tx,'id',watched,'mint')[0].paid,5000n)
+assert.equal(trackedReceipts(tx,'id',watched,'mint')[0].wallet,'reserve')
+assert.deepEqual(trackedReceipts(tx,'id',['primary'],'mint'),[])
+assert.deepEqual(trackedReceipts(tx,'id',watched,'unknown'),[])
+tx.meta.innerInstructions[0].instructions=[pumpBuy,legs[0],tip]
+assert.deepEqual(trackedReceipts(tx,'id',watched,'mint'),[])
+burn.programId=programId
+const otherBurn={...burn,parsed:{...burn.parsed,info:{...burn.parsed.info,authority:'primary',account:'other-account'}}}
+tx.transaction.message.accountKeys.push({pubkey:'primary',signer:true},{pubkey:'other-account'})
+tx.meta.preTokenBalances.push({owner:'primary',accountIndex:3,mint:'mint',uiTokenAmount:{decimals:6}})
+tx.meta.innerInstructions[0].instructions=[burn,otherBurn]
+assert.deepEqual(trackedReceipts(tx,'id',watched,'mint').map(x=>x.wallet),['primary','reserve'])
+console.log('Nested buys, separate tips, duplicate wallet and joint burn checks passed')

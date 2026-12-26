@@ -41,7 +41,7 @@ For a public-account snapshot test use solders 0.29 with LiteSVM in an isolated 
     python tools/isolated.py ../first.json
     node tools/isolated.mjs 5000000000 ../split.json
     python tools/isolated.py ../split.json
-    node tools/swap-case.mjs ../swap.json
+    node tools/swap-case.mjs ../swap.json GRADUATED_PUMP_MINT
     python tools/isolated.py ../swap.json
 
 The last two tests check a fee distribution and a PumpSwap purchase followed by two irreversible SPL burns in the local VM only. These checks are not evidence of a live mainnet trade or an independent security audit. A paid end-to-end mainnet launch, an actual metadata upload and live wallet-extension approvals require separate operator testing.

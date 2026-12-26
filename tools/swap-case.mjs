@@ -3,8 +3,8 @@ import {connect,pack} from '../client/chain.mjs'
 import {market,plan} from '../worker/adapter.mjs'
 import {createBurnCheckedInstruction} from '@solana/spl-token'
 import {writeFileSync} from 'node:fs'
-import asset from './asset.json' with {type:'json'}
-const c=await connect(), signer=Keypair.generate(), user=signer.publicKey, mint=new PublicKey(asset.mint)
+if (!process.argv[3]) throw Error('Pass the public mint of a graduated SOL-paired Pump market for the isolated test')
+const c=await connect(), signer=Keypair.generate(), user=signer.publicKey, mint=new PublicKey(process.argv[3])
 const m=await market(c,user,mint)
 const {ix}=await plan(c,user,mint,m,{kind:'Buyback',amount:'1000000'})
 const tx=pack(user,ix,(await c.getLatestBlockhash()).blockhash)

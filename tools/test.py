@@ -15,13 +15,9 @@ else:
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(site)))
     Thread(target=server.serve_forever,daemon=True).start()
     base='http://127.0.0.1:'+str(server.server_port)+'/'
-from html.parser import HTMLParser
-class Market(HTMLParser):
-    def handle_starttag(self,tag,attrs):
-        if 'data-test-mint' in dict(attrs): self.mint=dict(attrs)['data-test-mint']
-market=Market()
-market.feed((site/'index.html').read_text(encoding='utf8'))
-paths=['','launch/','coins/','history/','proof/','rules/','coin/?mint='+market.mint]
+import os
+lookup_mint=os.environ.get('MARKET_TEST_MINT','EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')
+paths=['','launch/','coins/','history/','proof/','rules/','coin/?mint='+lookup_mint]
 errors=[]
 with sync_playwright() as pw:
     b=pw.chromium.launch(channel='chrome',headless=True)
@@ -45,67 +41,75 @@ with sync_playwright() as pw:
                 assert loc('#burnone-x').get_attribute('href')=='https://x.com/burnonecoin'
                 assert text('.linkbar a')=='Launch a coin'
                 assert 'Launched on BurnOne' in text('#launches')
-                wait('#trace svg')
-                wait('#gauge svg')
-                wait('#refetch:enabled')
-                assert loc('#gauge svg').get_attribute('data-scale')=='log'
-                assert '//' not in text('#gauge') and loc('button[data-scale=focus]').count()==0
-                assert loc('#gauge [data-zoom]').count()==0
-                def check_readout():
-                    value=lambda k:float(loc(k).get_attribute('title')[1:].replace(',',''))
-                    assert abs(value('#cap-now')/value('#cap-one')/float(text('#progress')[:-1].replace(',',''))*100-1)<0.001
-                check_readout()
-                assert loc('#gauge [data-cap]').count()==2
-                assert loc('#gauge path:not([data-cap]), #gauge #cap-gap, #gauge line').count()==0
-                assert loc('#gauge svg').evaluate('''svg=>[...svg.querySelectorAll('text')].every(t=>+t.getAttribute('x')>svg.clientWidth-73||+t.getAttribute('y')>+svg.dataset.baseline)''')
-                loc('#gauge').hover(position={'x':6, 'y':44})
-                check_readout()
-                assert loc('#cap-probe circle').count()==2
-                click('button[data-scale="linear"]')
-                ratio=loc('#gauge svg').evaluate('''svg=>{
-                    const dy=k=>svg.dataset.baseline-svg.querySelector('[data-cap='+k+']').getPointAtLength(0).y
-                    return dy('actual')/dy('target')
-                }''')
-                loc('#gauge').hover(position={'x':6, 'y':44})
-                assert loc('#cap-probe circle').count()==2
-                check_readout()
-                assert abs(ratio-float(text('#progress')[:-1].replace(',',''))/100)<max(ratio*0.001,0.000001)
-                loc('#cap-now').hover()
-                assert loc('#cap-probe circle').count()==0
-                assert loc('#trading').get_attribute('data-mint') in loc('.test-mint').get_attribute('href')
-                for frame in ['1h','6h','7d','24h']:
-                    click('[data-window="'+frame+'"]')
-                    wait('#trace svg');wait('#refetch:enabled')
+                wait('html[data-token-revision]')
+                if loc('#trading').get_attribute('data-mint'):
+                    wait('#trace svg')
+                    wait('#gauge svg')
+                    wait('#refetch:enabled')
+                    assert loc('#gauge svg').get_attribute('data-scale')=='log'
+                    assert '//' not in text('#gauge') and loc('button[data-scale=focus]').count()==0
+                    assert loc('#gauge [data-zoom]').count()==0
+                    def check_readout():
+                        value=lambda k:float(loc(k).get_attribute('title')[1:].replace(',',''))
+                        assert abs(value('#cap-now')/value('#cap-one')/float(text('#progress')[:-1].replace(',',''))*100-1)<0.001
+                    check_readout()
                     assert loc('#gauge [data-cap]').count()==2
-                    assert text('#cap-now')==text('#market-cap'),(text('#cap-now'),text('#market-cap'))
-                    assert loc('#cap-slot').is_visible()
-                    plotted=float(text('#last-price')[1:].replace(',',''))
-                    pct=float(text('#progress')[:-1].replace(',',''))
-                    assert abs(pct/100/plotted-1)<0.001
-                    print(frame,text('#last-price'),text('#progress'),text('#series-status'))
-                click('button[data-scale="linear"]')
-                assert loc('button[data-scale="linear"]').get_attribute('aria-pressed')=='true'
-                click('button[data-scale="log"]')
-                loc('#gauge').press('ArrowLeft')
-                assert loc('#cap-probe circle').count()==2
-                check_readout()
-                loc('#gauge').press('Escape')
-                assert loc('#cap-probe circle').count()==0
-                click('button[data-scale="linear"]')
-                click('[data-style="candles"]')
-                assert loc('[data-candle]').count()>1
-                click('[data-style="area"]')
-                click('#levels');assert loc('[data-level]').count()==0
-                click('#levels');click('#trades');assert loc('[data-swap]').count()==0
-                click('#trades')
-                wait('[data-swap]')
-                click('[data-swap]')
-                assert 'solscan.io/tx/' in loc('#trade-info a').get_attribute('href')
-                loc('#series').press('ArrowLeft')
-                assert 'UTC' in text('#cursor')
-                loc('#series').press('Escape')
-                assert not loc('#cursor').is_visible()
-                click('#refetch');wait('#refetch:enabled')
+                    assert loc('#gauge path:not([data-cap]), #gauge #cap-gap, #gauge line').count()==0
+                    assert loc('#gauge svg').evaluate('''svg=>[...svg.querySelectorAll('text')].every(t=>+t.getAttribute('x')>svg.clientWidth-73||+t.getAttribute('y')>+svg.dataset.baseline)''')
+                    loc('#gauge').hover(position={'x':6, 'y':44})
+                    check_readout()
+                    assert loc('#cap-probe circle').count()==2
+                    click('button[data-scale="linear"]')
+                    ratio=loc('#gauge svg').evaluate('''svg=>{
+                        const dy=k=>svg.dataset.baseline-svg.querySelector('[data-cap='+k+']').getPointAtLength(0).y
+                        return dy('actual')/dy('target')
+                    }''')
+                    loc('#gauge').hover(position={'x':6, 'y':44})
+                    assert loc('#cap-probe circle').count()==2
+                    check_readout()
+                    assert abs(ratio-float(text('#progress')[:-1].replace(',',''))/100)<max(ratio*0.001,0.000001)
+                    loc('#cap-now').hover()
+                    assert loc('#cap-probe circle').count()==0
+                    assert loc('#trading').get_attribute('data-mint') in loc('.market-mint').get_attribute('href')
+                    for frame in ['1h','6h','7d','24h']:
+                        click('[data-window="'+frame+'"]')
+                        wait('#trace svg');wait('#refetch:enabled')
+                        assert loc('#gauge [data-cap]').count()==2
+                        assert text('#cap-now')==text('#market-cap'),(text('#cap-now'),text('#market-cap'))
+                        assert loc('#cap-slot').is_visible()
+                        plotted=float(text('#last-price')[1:].replace(',',''))
+                        pct=float(text('#progress')[:-1].replace(',',''))
+                        assert abs(pct/100/plotted-1)<0.001
+                        print(frame,text('#last-price'),text('#progress'),text('#series-status'))
+                    click('button[data-scale="linear"]')
+                    assert loc('button[data-scale="linear"]').get_attribute('aria-pressed')=='true'
+                    click('button[data-scale="log"]')
+                    loc('#gauge').press('ArrowLeft')
+                    assert loc('#cap-probe circle').count()==2
+                    check_readout()
+                    loc('#gauge').press('Escape')
+                    assert loc('#cap-probe circle').count()==0
+                    click('button[data-scale="linear"]')
+                    click('[data-style="candles"]')
+                    assert loc('[data-candle]').count()>1
+                    click('[data-style="area"]')
+                    click('#levels');assert loc('[data-level]').count()==0
+                    click('#levels');click('#trades');assert loc('[data-swap]').count()==0
+                    click('#trades')
+                    wait('[data-swap]')
+                    click('[data-swap]')
+                    assert 'solscan.io/tx/' in loc('#trade-info a').get_attribute('href')
+                    loc('#series').press('ArrowLeft')
+                    assert 'UTC' in text('#cursor')
+                    loc('#series').press('Escape')
+                    assert not loc('#cursor').is_visible()
+                    click('#refetch');wait('#refetch:enabled')
+                else:
+                    assert 'Waiting for $BURNONE' in text('#trace')
+                    assert not loc('#gauge svg,#trace svg').count()
+                    assert not loc('.market-mint').get_attribute('href')
+                    assert text('#cap-now')==text('#last-price')=='TBA'
+                    assert loc('#ledger .reserve a').count()==2
                 loc('#lookup input').fill('abc')
                 click('#lookup button')
                 assert 'valid' in text('#lookup-status')
@@ -113,7 +117,7 @@ with sync_playwright() as pw:
                     click('#menu')
                     assert loc('nav.open a').count()==5
                     p.keyboard.press('Escape')
-                p.reload(wait_until='load');wait('#trace svg');wait('#gauge svg');wait('#refetch:enabled')
+                p.reload(wait_until='load');wait('html[data-token-revision]')
                 p.wait_for_timeout(550)
                 p.evaluate('window.scrollTo(0,0)')
             elif i==1:
@@ -168,7 +172,7 @@ with sync_playwright() as pw:
                     click('#save')
                     assert 'Remove' in text('#save')
                     click('#copy')
-                    loc('#balance input').fill(market.mint)
+                    loc('#balance input').fill(lookup_mint)
                     click('#balance button')
                     wait('#balance button:enabled')
                     print('wallet',text('#balance-status')); assert 'slot' in text('#balance-status')
@@ -185,7 +189,7 @@ with sync_playwright() as pw:
             wait('#watch tbody tr')
             p.goto(base)
             assert loc('#watch').count()==0
-            assert market.mint not in loc('#launches').inner_html()
+            assert lookup_mint not in loc('#launches').inner_html()
             p.goto(base+'coins/')
             wait('#watch tbody tr')
             click('#watch a');wait('#save');click('#save')

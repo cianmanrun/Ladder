@@ -11,9 +11,9 @@ site=Path(__file__).resolve().parents[1]/'site'
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(site)))
 Thread(target=server.serve_forever,daemon=True).start()
 base=sys.argv[1] if len(sys.argv)>1 else f'http://127.0.0.1:{server.server_port}/'
-mint='3oUZobaFH3gdcfTYG6vswQVBYtqpNBDj1faf3Mofpump'
-test=json.loads((site.parent/'tools/asset.json').read_bytes())['mint']
-assert mint!=test
+import os
+mint=os.environ['MARKET_TEST_MINT']
+test=''
 errors=[]
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome')
@@ -27,15 +27,15 @@ with sync_playwright() as pw:
  p.add_init_script("window.EventSource=class { constructor(){window.fakeWake=this} close(){} }")
  p.route('https://raw.githubusercontent.com/cianmanrun/Ladder/token-config/token.json*',respond)
  p.goto(base)
- p.wait_for_selector('#refetch:enabled')
- p.wait_for_selector('#gauge svg')
- p.wait_for_selector('#trace svg')
+ p.wait_for_selector('html[data-token-revision]')
  p.evaluate("window.identity='same page'")
  print('before',p.locator('#ticker').inner_text(),p.locator('#market-cap').inner_text())
  def check(m):
     assert p.evaluate("window.identity")=='same page'
     for key in ['#trading','#trace','#gauge']:assert p.locator(key).get_attribute('data-mint')==m
-    for key in ['.test-mint','#inspect-market']:assert p.locator(key).get_attribute('href').endswith(m)
+    for key in ['.market-mint','#inspect-market']:
+        href=p.locator(key).get_attribute('href')
+        assert href.endswith(m) if m else href is None
     expected='https://pump.fun/'+('coin/'+m if m!=test else '')
     assert p.locator('.pump-buy').get_attribute('href')==expected
     assert p.locator('#burnone-x').get_attribute('href')=='https://x.com/burnonecoin'
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
  p.evaluate('window.fakeWake.onmessage()')
  p.wait_for_selector('html[data-token-revision="2"]')
  check(mint)
- p.wait_for_selector('#ledger #totals:visible')
+ p.wait_for_selector('#ledger #sync:has-text("No verified")')
  assert p.locator('#ledger .entry').count()==0
  print('switch',round(time.monotonic()-start,2))
  p.locator('.official-ca').click()
@@ -73,7 +73,7 @@ with sync_playwright() as pw:
  p.context.set_offline(False)
  p.wait_for_selector('html[data-token-revision="4"]')
  check(test)
- p.wait_for_selector('#trace svg')
+ assert p.locator('#trace svg,#gauge svg').count()==0
  assert p.locator('.official-ca').is_disabled()
  assert p.locator('#totals').is_hidden() and p.locator('#entries').inner_text()==''
  assert not errors,errors

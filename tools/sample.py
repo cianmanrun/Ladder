@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import json, math, subprocess, sys, time
 
 ROOT = Path(__file__).resolve().parents[1]
-MINT = json.loads((ROOT / 'tools/asset.json').read_bytes())['mint']
+MINT = None
 RPC = ('https://solana-rpc.publicnode.com', 'https://api.mainnet-beta.solana.com')
 
 def fetch(url, data=None):
@@ -104,6 +104,10 @@ if __name__ == '__main__':
                 raise ValueError('Bad official mint')
             MINT=official
     path = Path(sys.argv[1])
+    if not MINT:
+        path.write_bytes(b'{"mint":null,"rows":[]}\n')
+        print('No official mint. Skipping market sampling.')
+        raise SystemExit(0)
     existing = json.loads(path.read_bytes()) if path.exists() else {}
     before = existing.get('rows', []) if existing.get('mint') == MINT else []
     last = [snapshot()]
