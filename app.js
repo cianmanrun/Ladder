@@ -1,7 +1,7 @@
-import { bigLadder, closeUp, example, usd, num, solTxt, at, RUNGS } from "/ladder.js";
+import { bigLadder, closeUp, example, usd, num, solTxt, at, RUNGS } from "./ladder.js";
 const CA = "4MXBHE2wsq96Yb8AWfTALkBnj61SrU69dKJQFNm5pump", $ = s => document.querySelector(s), put = (el, v) => { if (el.textContent !== v) el.textContent = v; }, html = (el, v) => { if (el._h !== v) { el._h = v; el.innerHTML = v; } }, tx = s => `https://solscan.io/tx/${s}`, acc = a => `https://solscan.io/account/${a}`, short = m => m.slice(0, 4) + "…" + m.slice(-4), full = v => Math.round(v).toLocaleString("en-US"), pct = v => v >= 10 ? v.toFixed(1) + "%" : v.toFixed(2) + "%";
-const ago = t => { const s = Math.max(0, Math.round((Date.now() + skew - t) / 1000)); return s < 60 ? s + "s ago" : s < 3600 ? Math.floor(s / 60) + "m ago" : s < 86400 ? Math.floor(s / 3600) + "h ago" : Math.floor(s / 86400) + "d ago"; }, when = t => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-let d = JSON.parse($("#d0").textContent), skew = d.now - Date.now(), range = "1h", chart = null, sel = null, shown = 10, seen = null, capNow = 0, tween = 0, lost = 0;
+const ago = t => { const s = Math.max(0, Math.round((d.now - t) / 1000)); return s < 60 ? s + "s ago" : s < 3600 ? Math.floor(s / 60) + "m ago" : s < 86400 ? Math.floor(s / 3600) + "h ago" : Math.floor(s / 86400) + "d ago"; }, when = t => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+let d = JSON.parse($("#d0").textContent), range = "1h", chart = null, sel = null, shown = 10, seen = null, capNow = 0, tween = 0, lost = 0;
 const big = bigLadder($("#big"), r => { sel = sel === r ? null : r; detail(); }), draw = closeUp($("#chart"));
 
 // ---------- the market cap counts to its new value instead of jumping ----------
@@ -37,21 +37,36 @@ $("#go").addEventListener("click", async () => {
   if (busy) return; busy = true; $("#go").disabled = true; put($("#say"), "Asking Solana…"); try {
     const o = { encoding: "base64", commitment: "confirmed", dataSlice: { offset: 0, length: 0 } }, u64 = (b, i) => Number(new DataView(b.buffer).getBigUint64(i, true)) / 1e6, bin = a => Uint8Array.from(atob(a.data[0]), c => c.charCodeAt(0));
     const [w, t] = await Promise.all([ask("getMultipleAccounts", [[d.engine], o]), ask("getMultipleAccounts", [[d.account, d.mint], { encoding: "base64", commitment: "confirmed", dataSlice: { offset: 0, length: 72 } }])]);
-    const sol = Math.max(0, (w.value[0]?.lamports || 0) / 1e9 - .02), held = t.value[0] ? u64(bin(t.value[0]), 64) : 0, supply = u64(bin(t.value[1]), 36); await poll(); put($("#s1"), solTxt(sol)); put($("#s2"), full(held)); put($("#s3"), full(supply));
-    const same = Math.abs(sol - d.ready) < .002 && Math.abs(held - d.held) < 1 && Math.abs(supply - d.supply) < 1; put($("#say"), same ? "All three match." : "Not the same yet. Something moved in the last few seconds, so ask again.");
+    const sol = Math.max(0, (w.value[0]?.lamports || 0) / 1e9 - .02), held = t.value[0] ? u64(bin(t.value[0]), 64) : 0, supply = u64(bin(t.value[1]), 36); put($("#s1"), solTxt(sol)); put($("#s2"), full(held)); put($("#s3"), full(supply));
+    const same = Math.abs(sol - d.ready) < .002 && Math.abs(held - d.held) < 1 && Math.abs(supply - d.supply) < 1; put($("#say"), same ? "All three match." : "Current on-chain values differ from the archived snapshot.");
   } catch { put($("#say"), "Solana's free reader is busy. Try again in a moment."); } busy = false; $("#go").disabled = !d.live || d.paper; put($("#go"), "Ask again");
 });
 // ---------- where is your coin? ----------
 $("#ff").addEventListener("submit", async e => {
   e.preventDefault(); const m = ($("#fi").value.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/) || [""])[0], out = $("#fr"), btn = $("#ff button"); if (!m) return put(out, "Paste the coin's address first."); btn.disabled = true; put(out, "Reading it from Solana…");
-  try { const r = await fetch("/api/find?m=" + m), c = await r.json(); if (!r.ok) put(out, c.error); else if (!(c.cap > 0)) put(out, "That coin has no price in SOL right now."); else { const p = Math.floor(Math.log2(c.cap / at(0)) + 1e-9), left = Math.log2(1e9 / c.cap); put(out, `${c.name} is at ${usd(c.cap)}${p < 0 ? ", just under the first rung" : p >= RUNGS - 1 ? ", at the top of the ladder" : `, on rung ${p + 1}`}. ${left <= 0 ? "" : left < 1 ? "Less than one doubling to $1B." : `It has to double ${Math.ceil(left)} times to reach $1B.`}`); big.them(c.cap, c.name); if (innerWidth <= 860) $("#big").scrollIntoView({ block: "center" }); else if ($("#big").getBoundingClientRect().bottom < 200) $("#big").scrollIntoView({ block: "center" }); } }
+  try { const r = await fetch("https://api.dexscreener.com/tokens/v1/solana/" + m, {signal: AbortSignal.timeout(12000)});
+    if (!r.ok) throw Error("Lookup failed");
+    const pairs = (await r.json()).filter(p => p.chainId === "solana" && p.baseToken?.address === m && Number.isFinite(p.marketCap) && p.marketCap > 0);
+    const pair = pairs.sort((a,b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0))[0];
+    const c = {cap: pair?.marketCap, name: pair?.baseToken?.name || short(m)};
+    if (!pair) put(out, "No market cap available on DEX Screener."); else { const p = Math.floor(Math.log2(c.cap / at(0)) + 1e-9), left = Math.log2(1e9 / c.cap); put(out, `DEX Screener ? ${c.name} is at ${usd(c.cap)}${p < 0 ? ", just under the first rung" : p >= RUNGS - 1 ? ", at the top of the ladder" : `, on rung ${p + 1}`}. ${left <= 0 ? "" : left < 1 ? "Less than one doubling to $1B." : `It has to double ${Math.ceil(left)} times to reach $1B.`}`); big.them(c.cap, c.name); if (innerWidth <= 860) $("#big").scrollIntoView({ block: "center" }); else if ($("#big").getBoundingClientRect().bottom < 200) $("#big").scrollIntoView({ block: "center" }); } }
   catch { put(out, "That didn't go through. Try again."); } btn.disabled = false;
 });
 $("#ca").addEventListener("click", async () => { const b = $("#ca"); b.dataset.busy = 1; let ok = false; try { await navigator.clipboard.writeText(d.mint || CA); ok = true; } catch { const t = document.createElement("textarea"); t.value = d.mint || CA; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch { /* not allowed */ } t.remove(); } put(b, ok ? "Copied" : short(d.mint || CA)); setTimeout(() => { delete b.dataset.busy; put(b, "Copy " + short(d.mint || CA)); }, 1400); });
 $("#more").addEventListener("click", () => { shown = 40; trades(); });
 for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => { range = b.dataset.r; for (const x of document.querySelectorAll("#tabs button")) x.setAttribute("aria-pressed", x === b); line(); });
 
-// ---------- live ----------
-async function poll() { try { const r = await fetch("/api/site", { cache: "no-store" }), n = await r.json(), was = d.live; d = n; skew = d.now - Date.now(); lost = 0; show(); if (!was && d.live) line(); } catch { if (++lost === 6) put($("#where"), "Reconnecting…"); } }
-async function line() { if (!d.live) return; const want = range; try { const r = await (await fetch("/api/line?r=" + want, { cache: "no-store" })).json(); if (want === range) { chart = r; show(); } } catch { /* next time */ } }
-show(); line(); (async () => { for (;;) { await new Promise(r => setTimeout(r, document.hidden ? 5000 : 1000)); await poll(); } })(); setInterval(() => { if (!document.hidden) line(); }, 6000); document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); line(); } });
+// Static Pages uses the same captured time for all three ranges.
+async function line() {
+  const want = range;
+  try {
+    const r = await fetch("./snapshots/api/line-" + want + ".json");
+    if (!r.ok) throw Error("Missing snapshot");
+    const data = await r.json();
+    if (range === want) { chart = data; show(); }
+  } catch {
+    if (range === want) put($("#where"), "Chart unavailable. Select a range to retry.");
+  }
+}
+show();
+line();
