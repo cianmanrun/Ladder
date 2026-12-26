@@ -1,4 +1,4 @@
-import { $, valid, abbr, esc, link, rpc, table } from './common.js?v=od1'
+import { $, valid, abbr, esc, link, rpc, table } from './common.js?v=od2'
 const form = $('verify'),
   input = form.querySelector('input'),
   submit = form.querySelector('button')
@@ -20,7 +20,7 @@ form.onsubmit = async (e) => {
     return
   }
   s.textContent = 'Checking finalized transaction…'
-  submit.disabled = $('sample').disabled = true
+  submit.disabled = true
   try {
     const tx = await rpc('getTransaction', [
       id,
@@ -65,12 +65,8 @@ form.onsubmit = async (e) => {
     s.textContent = err.message
     out.innerHTML = link('https://solscan.io/tx/' + id, 'Check the signature on Solscan')
   } finally {
-    submit.disabled = $('sample').disabled = false
+    submit.disabled = false
   }
-}
-$('sample').onclick = () => {
-  input.value = '36jPCTgNgHScJrUCrpJyts6GChPo3zc4F4SeznGGAZ79gRgFYdLHg9o1qryG3YwWXxH1TXvsvzYL9bnAewR1J5Sj'
-  form.requestSubmit()
 }
 if (valid(sig, 64)) {
   input.value = sig

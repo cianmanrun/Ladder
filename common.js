@@ -94,7 +94,7 @@ export async function coin(mint) {
 }
 export function saved() {
   try {
-    const list = JSON.parse(localStorage.getItem('od.watch') || '[]')
+    const list = JSON.parse(localStorage.getItem('one-dollar.watch.v1') || '[]')
     return Array.isArray(list) ? list.filter((x) => valid(x)).slice(0, 12) : []
   } catch {
     return []

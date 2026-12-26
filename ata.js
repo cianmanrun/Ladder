@@ -1,4 +1,4 @@
-// Standard associated token address derivation from the archived client.
+// Standard associated token address derivation.
 const A58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz',
   P = 2n ** 255n - 19n,
   D = 37095705934669439343138083508754565189542113879843219016388785533085940283555n

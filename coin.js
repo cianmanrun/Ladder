@@ -1,5 +1,5 @@
 import { coinAccount } from './ata.js'
-import { supplyInfo, $, valid, abbr, link, coin, root, saved, rpc, facts, esc } from './common.js?v=od1'
+import { supplyInfo, $, valid, abbr, link, coin, root, saved, rpc, facts, esc } from './common.js?v=od2'
 import { usd, short, full } from './model.mjs'
 const mint = new URLSearchParams(location.search).get('mint')
 async function requestOwner(owner, mint) {
@@ -64,7 +64,7 @@ async function load() {
       }
       const next = list.includes(mint) ? list.filter((x) => x !== mint) : [mint, ...list]
       try {
-        localStorage.setItem('od.watch', JSON.stringify(next))
+        localStorage.setItem('one-dollar.watch.v1', JSON.stringify(next))
         toggleLabel()
       } catch {
         $('save').textContent = 'Storage unavailable'
