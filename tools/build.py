@@ -22,12 +22,12 @@ def page(path,title,body,active='',module=''):
     write(path+'index.html',f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>{html.escape(title)}{' · BurnOne' if path else ''}</title>
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo7"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo8"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
@@ -36,7 +36,8 @@ def page(path,title,body,active='',module=''):
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="{p}rules/">Method</a><a href="{p}proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="{p}common.js?v=bo7"></script>
 <script type="module" src="{p}official.js?v=bo7"></script>
-{f'<script type="module" src="{p}{module}.js?v=bo7"></script>' if module else ''}
+{f'<script type="module" src="{p}{module}.js?v=bo8"></script>' if module else ''}
+{f'<script type="module" src="{p}activity.js?v=bo8"></script>' if 'id="ledger"' in body else ''}
 </body></html>""")
 
 def form(name,placeholder,button):
@@ -86,13 +87,26 @@ lab="""<div class="lab">
 <div class="facts" id="numbers"><div><small>Tokens left</small><b id="left"></b></div><div><small>Implied price</small><b id="price"></b></div><div><small id="gap-label">Gap to $1</small><b id="gap"></b></div></div>
 <div class="assume"><label for="valuation">Fixed valuation</label><div><span>$</span><input id="valuation" inputmode="decimal" value="250,000,000" maxlength="21"></div><button id="cross" class="plain">Find $1 point</button></div>
 <p id="model-msg" role="status">Illustration only. Change the valuation or drag the slider. A burn cannot guarantee a higher price.</p></div>"""
+def ledger(full=False):
+    wallet=asset['reserveWallet']
+    controls='<div id="filters" role="group" aria-label="Activity type" hidden><button aria-pressed="true">All</button><button aria-pressed="false">Buyback</button><button aria-pressed="false">Burn</button></div>' if full else ''
+    more='<a href="@/coins/">View launches</a>' if full else '<a href="@/history/">All activity</a>'
+    return f"""<section id="ledger" data-wallet="{wallet}" data-size="{12 if full else 5}">
+<div class="ledger-head"><h2>Buybacks &amp; Burns</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="{wallet}" href="https://solscan.io/account/{wallet}">{wallet[:5]}…{wallet[-5:]}</a></div></div>
+<div id="totals" class="facts" hidden></div>
+{controls}
+<p id="sync" role="status">Checking the official mint…</p>
+<div id="entries"></div>
+<div id="pager" hidden><button>Previous</button><span></span><button>Next</button></div>
+<div class="linkbar">{more}<a href="@/proof/">Verify a burn</a></div>
+</section>"""
+
 page('','BurnOne · The $1 Experiment',"""
 <section class="hero tracking"><div class="left">
 <h1>Can a coin burn<br>its way to <em>$1?</em></h1>
 <p class="intro">Two curves. One experiment. Can buybacks and burns bring them together at one dollar?</p>
 <div class="linkbar"><a href="launch/">Launch a coin</a><a href="coins/">Explore coins</a><a href="rules/">How it works</a></div>
-"""+market+launch_list(True)+finder+guide+"""
-<section class="row"><div><h2>Check a burn.</h2><p>A transfer and a burn are different. Verify the mint, amount and authority in a finalized Solana transaction.</p></div><div><a href="proof/">Verify a burn on Solana</a><p>Only a successful burn reduces supply. A burn alone cannot prove a price change.</p><a href="history/">View project activity</a></div></section>""",module="market")
+"""+market+launch_list(True)+finder+guide+ledger(),module="market")
 page('coins/','Coins',"""<section class="lead"><h1>Coins</h1><p>Browse coins launched through BurnOne or check a Solana mint.</p></section>"""+launch_list()+finder+"""
 <section><div class="heading"><h2>Your watchlist</h2><div class="tabs" id="sort"><button data-by="price" aria-pressed="true">Price</button><button data-by="value">Valuation</button><button data-by="supply">Supply</button></div></div>
 <p>Saved only in this browser. Add a coin from its comparison page.</p><div id="watch"></div></section>
@@ -138,12 +152,10 @@ page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a
 <section><h2>Where creator fees would go</h2><div class="split"><div>80%</div><div>20%</div></div><div class="two"><div><b>Coin reserve</b><p>Buy back this coin on drawdowns and retire inventory during recoveries.</p></div><div><b>Protocol reserve</b><p>Fund the protocol’s own strategy. The proposed split leaves no direct creator payout.</p></div></div></section>"""+guide+"""
 <dialog id="review"><h2>Launch plan</h2><div id="review-data"></div><p>This export is a local draft. It does not create a token or configure fees on-chain.</p><div class="linkbar"><button id="download">Export JSON</button><button id="back" class="plain">Edit plan</button></div></dialog>""","Launch","launch")
 page('history/','Activity',"""
-<section class="lead"><h1>Activity</h1><p>Launches, creator fees, buybacks and burns on BurnOne.</p></section>
-<section class="row"><div><h2>No transactions yet.</h2><p>BurnOne has not issued a token or executed a buyback. The test market on the homepage is excluded from project activity.</p></div>
-<div><a href="@/coins/">View project launches</a><p>Checking a token, saving it to a watchlist or exporting a launch plan does not create a public record.</p></div></section>
+<section class="lead"><h1>Activity</h1><p>Follow the BurnOne reserve on Solana. Each entry links to a finalized transaction.</p></section>"""+ledger(True)+"""
 <section><h2>What counts as evidence?</h2><ol class="steps">
 <li><b>Launch</b><span>A successful creation transaction identifies the mint and its initial supply.</span></li>
 <li><b>Creator fees</b><span>Confirmed transfers must link the fee source to a project reserve. An unrelated deposit does not count.</span></li>
-<li><b>Buyback</b><span>The transaction must show a reserve spending SOL and receiving tokens of the correct mint.</span></li>
-<li><b>Burn</b><span>A successful burn instruction must destroy tokens for that mint from a verified project account.</span></li>
+<li><b>Buyback</b><span>Direct Pump.fun and PumpSwap buys must pay SOL or wrapped SOL and receive $BURNONE in the reserve. Totals include swap fees and exclude network fees and account rent. Routed swaps are excluded.</span></li>
+<li><b>Burn</b><span>The reserve must sign a successful SPL burn of its own $BURNONE. Transfers and burns by other holders are excluded.</span></li>
 </ol><div class="linkbar"><a href="@/proof/">Check a burn</a><a href="@/rules/">Read the method</a></div></section>""",'Activity')

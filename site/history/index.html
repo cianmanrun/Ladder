@@ -1,28 +1,35 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self' wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Activity · BurnOne</title>
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
-<link rel="stylesheet" href="../style.css?v=bo7"></head>
+<link rel="stylesheet" href="../style.css?v=bo8"></head>
 <body data-root="../"><header class="top wrap"><a class="logo" href="../"><img src="../img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../history/" aria-current="page">Activity</a><a href="../proof/">Proof</a><a href="../rules/">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
 <button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">
-<section class="lead"><h1>Activity</h1><p>Launches, creator fees, buybacks and burns on BurnOne.</p></section>
-<section class="row"><div><h2>No transactions yet.</h2><p>BurnOne has not issued a token or executed a buyback. The test market on the homepage is excluded from project activity.</p></div>
-<div><a href="../coins/">View project launches</a><p>Checking a token, saving it to a watchlist or exporting a launch plan does not create a public record.</p></div></section>
+<section class="lead"><h1>Activity</h1><p>Follow the BurnOne reserve on Solana. Each entry links to a finalized transaction.</p></section><section id="ledger" data-wallet="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" data-size="12">
+<div class="ledger-head"><h2>Buybacks &amp; Burns</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" href="https://solscan.io/account/GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq">GrVpM…Gt9jq</a></div></div>
+<div id="totals" class="facts" hidden></div>
+<div id="filters" role="group" aria-label="Activity type" hidden><button aria-pressed="true">All</button><button aria-pressed="false">Buyback</button><button aria-pressed="false">Burn</button></div>
+<p id="sync" role="status">Checking the official mint…</p>
+<div id="entries"></div>
+<div id="pager" hidden><button>Previous</button><span></span><button>Next</button></div>
+<div class="linkbar"><a href="../coins/">View launches</a><a href="../proof/">Verify a burn</a></div>
+</section>
 <section><h2>What counts as evidence?</h2><ol class="steps">
 <li><b>Launch</b><span>A successful creation transaction identifies the mint and its initial supply.</span></li>
 <li><b>Creator fees</b><span>Confirmed transfers must link the fee source to a project reserve. An unrelated deposit does not count.</span></li>
-<li><b>Buyback</b><span>The transaction must show a reserve spending SOL and receiving tokens of the correct mint.</span></li>
-<li><b>Burn</b><span>A successful burn instruction must destroy tokens for that mint from a verified project account.</span></li>
+<li><b>Buyback</b><span>Direct Pump.fun and PumpSwap buys must pay SOL or wrapped SOL and receive $BURNONE in the reserve. Totals include swap fees and exclude network fees and account rent. Routed swaps are excluded.</span></li>
+<li><b>Burn</b><span>The reserve must sign a successful SPL burn of its own $BURNONE. Transfers and burns by other holders are excluded.</span></li>
 </ol><div class="linkbar"><a href="../proof/">Check a burn</a><a href="../rules/">Read the method</a></div></section></main>
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="../rules/">Method</a><a href="../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="../common.js?v=bo7"></script>
 <script type="module" src="../official.js?v=bo7"></script>
 
+<script type="module" src="../activity.js?v=bo8"></script>
 </body></html>

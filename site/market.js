@@ -695,3 +695,10 @@ onToken((official) => {
   if (archived) for (const sig of new Set(panel.dataset.burns.split(','))) checkBurn(sig)
   refresh()
 })
+
+window.addEventListener('burnone:ledger', ({detail}) => {
+  if (!isOfficial || mint !== detail.mint) return
+  burns.length = 0
+  for (const row of detail.rows) if (row.kind === 'Burn' && row.t) burns.push(row)
+  if (burns.length) plot()
+})

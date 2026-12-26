@@ -138,8 +138,8 @@ with sync_playwright() as pw:
                 assert loc('#launches').count()==1
                 assert loc('#references').count()==0
             elif i==3:
-                assert 'No transactions yet' in text('main')
-                assert loc('#ledger').count()==0
+                assert 'Buybacks & Burns' in text('main')
+                assert loc('#ledger').count()==1
             elif i==4:
                 loc('#verify input').fill('wrong')
                 click('#verify button')

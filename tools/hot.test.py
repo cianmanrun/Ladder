@@ -45,6 +45,8 @@ with sync_playwright() as pw:
  p.evaluate('window.fakeWake.onmessage()')
  p.wait_for_selector('html[data-token-revision="2"]')
  check(mint)
+ p.wait_for_selector('#ledger #totals:visible')
+ assert p.locator('#ledger .entry').count()==0
  print('switch',round(time.monotonic()-start,2))
  p.locator('.official-ca').click()
  assert p.evaluate('window.copied')==mint
@@ -73,6 +75,7 @@ with sync_playwright() as pw:
  check(test)
  p.wait_for_selector('#trace svg')
  assert p.locator('.official-ca').is_disabled()
+ assert p.locator('#totals').is_hidden() and p.locator('#entries').inner_text()==''
  assert not errors,errors
  print('reset, stale config, invalid address, offline, reconnect, copy, X passed')
  b.close()
