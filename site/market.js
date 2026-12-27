@@ -1,3 +1,4 @@
+import boost from './boost-data.js'
 import { onToken } from './official.js?v=bo13'
 import { emptyPlot, resetCap, setWindow, setPrices, readSample, curveSample, addSample, cachedPool } from './cap-chart.js?v=bo21'
 import { $, request, valid } from './common.js?v=bo7'
@@ -206,7 +207,7 @@ function tradeDetails(i) {
 }
 function pendingMarket() {
   emptyPlot($('trace'),current)
-  for(const id of ['trade-key','buy-key','burn-key'])$(id).hidden=!showTrades
+  for(const id of ['trade-key','buy-key','burn-key','boost-key'])$(id).hidden=!showTrades
   $('level-key').hidden=!levels
   $('series-status').textContent=(candles?'Candles':'Area')+' · Awaiting the official mint'
   setWindow(current,windows[current][1]*windows[current][2])
@@ -359,6 +360,17 @@ function plot() {
       }
   }
   let burnCount = 0, buyCount=0
+  const boostPoints=new Set()
+  if(showTrades && mint===boost.mint)for(const r of boost.rows){
+    if(r.t<x0||r.t>=x1+step)continue
+    const i=points.findLastIndex(p=>p.t<=r.t)
+    if(i<0||r.t>=points[i].t+step||boostPoints.has(i))continue
+    boostPoints.add(i)
+    const [xx,yy]=xs[i]
+    const y=Math.max(8,yy-28)
+    svg+='<a href="#supply-burns" data-boost-proof="" aria-label="View BOOST burns"><title>pump.fun BOOST · View all receipts</title><path d="M'+xx+' '+(y-6)+' l6 6 -6 6 -6 -6 Z" fill="var(--heat)" stroke="var(--surface,white)" stroke-width="1.5"/></a>'
+  }
+  $('boost-key').hidden=!boostPoints.size
   for (const b of actions) {
     if (!showTrades || b.t < x0 || b.t >= x1 + step) continue
     const index = points.findLastIndex((p) => p.t <= b.t)
@@ -690,7 +702,7 @@ onToken((official) => {
   tradeStatus = pool = ''
   leave()
   $('cursor').textContent = ''
-  for (const id of ['trade-key', 'burn-key', 'buy-key', 'level-key']) $(id).hidden = true
+  for (const id of ['trade-key', 'burn-key', 'buy-key', 'level-key','boost-key']) $(id).hidden = true
   for (const id of ['shortcut', 'delta', 'trade-info']) $(id).textContent = ''
   for (const id of ['last-price', 'market-cap', 'live-supply', 'day-volume']) {
     $(id).textContent = '…'

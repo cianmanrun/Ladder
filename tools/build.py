@@ -27,7 +27,7 @@ ca_button='<button type="button" class="official-ca" aria-label="Official $BURNO
 def page(path,title,body,active='',module=''):
     p='../'*path.count('/') or './'
     header=''.join(f'<a href="{p}{href}"'+(' aria-current="page"' if active==label else '')+f'>{label}</a>' for label,href in [('Launch','launch/'),('Coins','coins/'),('Rewards','rewards/'),('Activity','history/'),('Analytics','analytics/'),('Proof','proof/'),('Rules','rules/')])
-    version='bo21' if module in ('analytics','market','rules') else 'bo18'
+    version='bo22' if module in ('analytics','market','rules') else 'bo18'
     write(path+'index.html',f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,7 +38,7 @@ def page(path,title,body,active='',module=''):
 <meta name="theme-color" content="#ffffff">
 <script>{theme}</script>
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo21"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo22"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}">{mark}BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
@@ -50,7 +50,7 @@ def page(path,title,body,active='',module=''):
 <script type="module" src="{p}common.js?v=bo7"></script>
 <script type="module" src="{p}official.js?v=bo13"></script>
 {f'<script type="module" src="{p}{module}.js?v={version}"></script>' if module else ''}
-{f'<script type="module" src="{p}activity.js?v=bo20"></script>' if 'id="ledger"' in body else ''}
+{f'<script type="module" src="{p}activity.js?v=bo22"></script>' if 'id="ledger"' in body else ''}
 {f'<script type="module" src="{p}registry.js?v=bo17"></script>' if 'data-protocol=' in body else ''}
 </body></html>""")
 
@@ -117,6 +117,7 @@ lab="""<div class="lab">
 <div class="facts" id="numbers"><div><small>Tokens left</small><b id="left"></b></div><div><small>Implied price</small><b id="price"></b></div><div><small id="gap-label">Gap to $1</small><b id="gap"></b></div></div>
 <div class="assume"><label for="valuation">Fixed valuation</label><div><span>$</span><input id="valuation" inputmode="decimal" value="250,000,000" maxlength="21"></div><button id="cross" class="plain">Find $1 point</button></div>
 <p id="model-msg" role="status">Illustration only. Change the valuation or drag the slider. A burn cannot guarantee a higher price.</p></div>"""
+burns=(root/'tools/burns.html').read_text(encoding='utf8')
 def ledger(full=False):
     wallet=asset['reserveWallet']
     links=''.join(f'<span>Wallet {i} <a href="https://solscan.io/account/{a}" title="{a}" target="_blank" rel="noopener noreferrer">{a[:5]}…{a[-5:]}</a></span>' for i,a in enumerate(extra,2))
@@ -125,7 +126,7 @@ def ledger(full=False):
     more='<a href="@/coins/">View launches</a>' if full else '<a href="@/history/">All activity</a>'
     if not full: more+='<a href="@/analytics/">Buyback analytics</a>'
     return f"""<section id="ledger" data-wallet="{wallet}" data-start-slot="486182878" data-extra="{",".join(extra)}" data-size="{12 if full else 5}">
-<div class="ledger-head"><h2>Buybacks &amp; Burns</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="{wallet}" href="https://solscan.io/account/{wallet}">{wallet[:5]}…{wallet[-5:]}</a>{links}</div></div>
+<div class="ledger-head"><h2>BurnOne wallet activity</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="{wallet}" href="https://solscan.io/account/{wallet}">{wallet[:5]}…{wallet[-5:]}</a>{links}</div></div>
 <div id="totals" class="facts" hidden></div>
 {controls}
 <p id="sync" role="status">Checking the official mint…</p>
@@ -139,7 +140,7 @@ page('','BurnOne · The $1 Experiment',"""
 <h1>Can a coin burn<br>its way to <em>$1?</em></h1>
 <p class="intro">Two curves. One experiment. Can buybacks and burns bring them together at one dollar?</p>
 <div class="linkbar"><a href="launch/">Launch a coin</a><a href="coins/">Explore coins</a><a href="rules/">How it works</a><a href="rewards/">Creator rewards</a></div>
-"""+market+launch_list(True)+finder+guide+ledger(),module="market")
+"""+market+burns+launch_list(True)+finder+guide+ledger(),module="market")
 page('coins/','Coins',"""<section class="lead"><h1>Coins</h1><p>Browse coins launched through BurnOne or check a Solana mint.</p></section>"""+launch_list()+finder+"""
 <section><div class="heading"><h2>Your watchlist</h2><div class="tabs" id="sort"><button data-by="price" aria-pressed="true">Price</button><button data-by="value">Valuation</button><button data-by="supply">Supply</button></div></div>
 <p>Saved only in this browser. Add a coin from its comparison page.</p><div id="watch"></div></section>
@@ -175,6 +176,7 @@ page("rules/","Rules","""<section class="lead"><h1>What changes at $1?</h1><p>A 
 <li><b>What is live?</b><span>Market charts start with the official mint. Public token lookups, the supply calculator and transaction checks are available. The launch form requests wallet approval on Solana mainnet. A launch locks fee recipients. Each reserve owner runs the strategy independently. The public feed reports finalized actions only.</span></li>
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
 </ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>Live readings pair finalized supply with a USD price. The market cap line shows price multiplied by that supply. The orange line uses the same supply at $1 per token. Their ratio is the token price in dollars.<p>Between finalized readings, we use completed USD candles. For a mint with issuance disabled, we take the next supply reading and add back confirmed burns after each close. Untracked burns can make this a lower bound. Hover or tap to inspect the supply source. Dashed spans connect readings more than 30 minutes apart when no intermediate prices are available.</p></div></section>
+<section class="row"><h2>pump.fun BOOST</h2><div>At graduation, PumpSwap used migration liquidity to buy and immediately burn $BURNONE. Orange diamonds mark price intervals containing BOOST burns. Expand the BOOST row for individual receipts. The BOOST row uses the actual wrapped SOL transferred from the vault and the tokens burned by the pool in the same instruction. Network fees and tips are excluded. Combined totals add these receipts to the two BurnOne wallets. The supply percentage uses one billion original tokens minus finalized mint supply, so independent burns and indexing delays can leave a difference. <a href="@/history/#supply-burns">Inspect the receipts</a>.</div></section>
 <section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. Before bars are indexed, the area view can show observed quotes, including a labeled estimate from Pump virtual reserves and Jupiter SOL/USD. These estimates are not executed trades. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. Project transactions appear in Activity.</p></div></section>""",'Rules','rules')
 page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a coin</h1>
 <p class="intro">Create one billion tokens on Pump.fun. Launch on Solana with a fixed 80 / 20 creator fee split.</p>
@@ -195,7 +197,7 @@ page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a
 <p>Solana mainnet · 80 / 20 fee split. Publishing makes the metadata public even if you cancel later. When needed, approve an address table first, then the launch. Table rent is charged separately.</p>
 <button id="download" class="text">Export JSON draft</button>"""+approval+"""</dialog>""","Launch","launch")
 page('history/','Activity',"""
-<section class="lead"><h1>Activity</h1><p>Follow both BurnOne wallets on Solana. Each entry links to a finalized transaction.</p><div class="linkbar"><a href="@/analytics/">Buyback analytics</a><a href="@/analytics/#trail">Wallet breakdown</a><a href="@/analytics/#replay">Replay the experiment</a></div></section>"""+ledger(True)+"""
+<section class="lead"><h1>Activity</h1><p>Track BurnOne wallets and pump.fun BOOST separately on Solana. Each entry links to a finalized transaction.</p><div class="linkbar"><a href="@/analytics/">Buyback analytics</a><a href="@/analytics/#trail">Wallet breakdown</a><a href="@/analytics/#replay">Replay the experiment</a></div></section>"""+burns+ledger(True)+"""
 <section><h2>What counts as evidence?</h2><ol class="steps">
 <li><b>Launch</b><span>A successful creation transaction identifies the mint and its initial supply.</span></li>
 <li><b>Creator fees</b><span>Confirmed transfers must link the fee source to a project reserve. An unrelated deposit does not count.</span></li>

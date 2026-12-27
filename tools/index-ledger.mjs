@@ -25,7 +25,9 @@ async function rpc(method,params){
 const commitment='finalized'
 const through=await rpc('getSlot',[{commitment}])
 if(through<=previous.through)process.exit(0)
-const program=(await rpc('getAccountInfo',[mint,{encoding:'jsonParsed',commitment}])).value.owner
+const info=await rpc('getAccountInfo',[mint,{encoding:'jsonParsed',commitment,minContextSlot:through}])
+const program=info.value.owner
+const supply={slot:info.context.slot,amount:info.value.data.parsed.info.supply}
 const accounts=await Promise.all(wallets.map(w=>coinAccount(w,program,mint)))
 const todo=new Set()
 for(const key of accounts){
@@ -50,6 +52,6 @@ for(const sig of todo){
   rows.push(...trackedReceipts(tx,sig,wallets,mint))
 }
 rows.sort((a,b)=>b.slot-a.slot||a.sig.localeCompare(b.sig))
-if(todo.size||!previous.through||through-previous.through>10000)
-  fs.writeFileSync(path,JSON.stringify({mint,wallets,accounts,through,rows},(_,v)=>typeof v==='bigint'?String(v):v)+'\n')
+if(todo.size||!previous.supply||!previous.through||through-previous.through>10000)
+  fs.writeFileSync(path,JSON.stringify({mint,wallets,accounts,through,rows,supply},(_,v)=>typeof v==='bigint'?String(v):v)+'\n')
 console.log('Checked',todo.size,'signatures;',rows.length,'events through',through)

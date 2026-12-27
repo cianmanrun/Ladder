@@ -51,7 +51,7 @@
   })
 })()</script>
 <link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
-<link rel="stylesheet" href="../style.css?v=bo21"></head>
+<link rel="stylesheet" href="../style.css?v=bo22"></head>
 <body data-root="../"><header class="top wrap"><a class="logo" href="../"><svg aria-hidden="true" width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path fill="currentColor" d="M3 12 17 2h7v25h9v6H3v-6h12V12l-12 8Z"/><path fill="#f55b18" d="M27 1h6v18h-6z"/></svg>BurnOne</a>
 <nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../rewards/">Rewards</a><a href="../history/">Activity</a><a href="../analytics/">Analytics</a><a href="../proof/">Proof</a><a href="../rules/" aria-current="page">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
@@ -93,12 +93,13 @@
 <li><b>What is live?</b><span>Market charts start with the official mint. Public token lookups, the supply calculator and transaction checks are available. The launch form requests wallet approval on Solana mainnet. A launch locks fee recipients. Each reserve owner runs the strategy independently. The public feed reports finalized actions only.</span></li>
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
 </ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>Live readings pair finalized supply with a USD price. The market cap line shows price multiplied by that supply. The orange line uses the same supply at $1 per token. Their ratio is the token price in dollars.<p>Between finalized readings, we use completed USD candles. For a mint with issuance disabled, we take the next supply reading and add back confirmed burns after each close. Untracked burns can make this a lower bound. Hover or tap to inspect the supply source. Dashed spans connect readings more than 30 minutes apart when no intermediate prices are available.</p></div></section>
+<section class="row"><h2>pump.fun BOOST</h2><div>At graduation, PumpSwap used migration liquidity to buy and immediately burn $BURNONE. Orange diamonds mark price intervals containing BOOST burns. Expand the BOOST row for individual receipts. The BOOST row uses the actual wrapped SOL transferred from the vault and the tokens burned by the pool in the same instruction. Network fees and tips are excluded. Combined totals add these receipts to the two BurnOne wallets. The supply percentage uses one billion original tokens minus finalized mint supply, so independent burns and indexing delays can leave a difference. <a href="../history/#supply-burns">Inspect the receipts</a>.</div></section>
 <section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. Before bars are indexed, the area view can show observed quotes, including a labeled estimate from Pump virtual reserves and Jupiter SOL/USD. These estimates are not executed trades. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. Project transactions appear in Activity.</p></div></section></main>
 
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="../rules/">Method</a><a href="../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="../common.js?v=bo7"></script>
 <script type="module" src="../official.js?v=bo13"></script>
-<script type="module" src="../rules.js?v=bo21"></script>
+<script type="module" src="../rules.js?v=bo22"></script>
 
 
 </body></html>

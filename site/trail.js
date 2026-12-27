@@ -1,3 +1,4 @@
+import boost from './boost-data.js'
 import { $, link, abbr, root, table, rpc } from './common.js?v=bo7'
 import { coinAccount } from './ata.js'
 import { ORIGINAL } from './analytics.mjs'
@@ -43,6 +44,7 @@ export function startTrail({tokens,sol,tx,stamp,duration,seek}) {
     }
   }
   function balancesView(){
+    const boostUnits=mint===boost.mint?boost.rows.reduce((n,r)=>n+BigInt(r.units),0n):0n
     const target=report.wallets.reduce((v,w)=>v-w.burned,ORIGINAL)
     $('tr-wallets').innerHTML=table(['Tracked wallet','SOL spent','Bought','Burned','Gap','Account balance'],
       report.wallets.map((w,i)=>{
@@ -54,7 +56,9 @@ export function startTrail({tokens,sol,tx,stamp,duration,seek}) {
       }))
     $('tr-supply').innerHTML=stat('Mint supply',balances?link('https://solscan.io/token/'+mint,tokens(balances.supply)):'Unavailable')+
       stat('Supply reduction',balances?tokens(ORIGINAL-balances.supply):'Unavailable')+
-      stat('Tracked burns',tokens(ORIGINAL-target))+stat('Unattributed difference',balances?delta(target-balances.supply,tokens):'Unavailable')
+      stat('Wallet burns',tokens(ORIGINAL-target))+
+      (boostUnits?stat('pump.fun BOOST',tokens(boostUnits)):'')+
+      stat('Unattributed difference',balances?delta(target-boostUnits-balances.supply,tokens):'Unavailable')
   }
   async function refresh() {
     if(!report||reading||document.hidden)return

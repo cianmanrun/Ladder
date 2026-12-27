@@ -1,6 +1,6 @@
 import { $, root, link, abbr, table } from './common.js?v=bo7'
 import { formatUnits } from './ledger.mjs?v=bo16'
-import { startTrail } from './trail.js?v=1'
+import { startTrail } from './trail.js?v=2'
 import { BLOCK, ORIGINAL, analyse, elapsed, price } from './analytics.mjs'
 const tokens = n => formatUnits(n,6)
 const sol = n => formatUnits(n,9)

@@ -5,7 +5,7 @@
 <div class="chart-actions"><div class="tabs" id="kind"><button data-style="area" aria-pressed="true">Area</button><button data-style="candles" aria-pressed="false">Candles</button></div>
 <div class="overlays"><button id="trades" aria-pressed="true">Trades</button><button id="levels" aria-pressed="true">Levels</button></div></div>
 <div id="series" tabindex="-1" role="group" aria-label="USD price history. Use arrow keys to inspect closes."><div id="trace">{{plot}}</div><output id="cursor" hidden></output></div>
-<div class="mark-key"><span id="trade-key"><i></i>Buy <i></i>Sell</span><span id="buy-key">▲ Buyback</span><span id="burn-key">▬ Verified burn</span><span id="level-key">Drawdown from range high</span></div>
+<div class="mark-key"><span id="trade-key"><i></i>Buy <i></i>Sell</span><span id="buy-key">▲ Buyback</span><span id="burn-key">▬ Verified burn</span><span id="boost-key" hidden>◆ BOOST</span><span id="level-key">Drawdown from range high</span></div>
 <div id="trade-info" aria-live="polite"></div>
 <div class="sourcebar"><span id="series-status" role="status">Awaiting the official mint</span><button disabled id="refetch" class="text">Refresh</button></div>
 <div class="market-facts"><div><small>Market cap</small><b id="market-cap">TBA</b></div><div><small>24h volume</small><b id="day-volume">TBA</b></div><div><small>Total supply</small><b id="live-supply">TBA</b></div></div>

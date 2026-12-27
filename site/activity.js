@@ -1,3 +1,4 @@
+import './burns.js?v=bo22'
 import { $, rpc, valid, esc, root, link, abbr } from './common.js?v=bo7'
 import { onToken } from './official.js?v=bo13'
 import { trackedReceipts, formatUnits } from './ledger.mjs?v=bo16'
@@ -9,7 +10,7 @@ const commitment = 'finalized'
 let walletIndex=-1
 function notify(s){
   s.rows.sort((a,b)=>b.slot-a.slot || a.sig.localeCompare(b.sig))
-  window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint:s.mint,rows:s.rows}}))
+  window.dispatchEvent(new CustomEvent('burnone:ledger',{detail:{mint:s.mint,rows:s.rows,supply:s.supply}}))
 }
 async function preload(s){
   const load=async url=>{
@@ -27,13 +28,14 @@ async function preload(s){
     for(const r of rows)if(!s.rows.some(x=>x.sig===r.sig&&x.kind===r.kind&&x.wallet===r.wallet)){
       s.rows.push(r);s.seen.add(r.sig);s.fresh.delete(r.sig);s.pending.delete(r.sig)
     }
+    if(data.supply)s.supply=data.supply
     s.floor=data.through
     s.ready=true
     s.time=new Date().toISOString().slice(11,19)
     s.streams=data.accounts.map(address=>({address}))
     notify(s);render(s)
   }
-  const cached=load(root+'ledger-seed.json')
+  const cached=load(root+'ledger-seed.json?v=bo22')
   const remote=load('https://raw.githubusercontent.com/cianmanrun/Ladder/ledger-data/ledger.json?v='+Math.floor(Date.now()/60000))
   await Promise.allSettled([cached,remote])
 }
