@@ -38,7 +38,7 @@ def page(path,title,body,active='',module=''):
 <meta name="theme-color" content="#ffffff">
 <script>{theme}</script>
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo22"></head>
+<link rel="stylesheet" href="{p}style.css?v=bo23"></head>
 <body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}">{mark}BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
@@ -50,7 +50,7 @@ def page(path,title,body,active='',module=''):
 <script type="module" src="{p}common.js?v=bo7"></script>
 <script type="module" src="{p}official.js?v=bo13"></script>
 {f'<script type="module" src="{p}{module}.js?v={version}"></script>' if module else ''}
-{f'<script type="module" src="{p}activity.js?v=bo22"></script>' if 'id="ledger"' in body else ''}
+{f'<script type="module" src="{p}activity.js?v=bo23"></script>' if 'id="ledger"' in body else ''}
 {f'<script type="module" src="{p}registry.js?v=bo17"></script>' if 'data-protocol=' in body else ''}
 </body></html>""")
 

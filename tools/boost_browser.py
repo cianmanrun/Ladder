@@ -25,6 +25,13 @@ with sync_playwright() as pw:
         print(p.locator('#supply-burns').inner_text(),flush=True)
         assert p.locator('#boost-paid').inner_text()=='17.584506225'
         assert p.locator('#boost-bought').inner_text()==p.locator('#boost-burn').inner_text()=='74,948,727.077583'
+        p.wait_for_selector('#totals b')
+        assert p.locator('#totals b').all_text_contents()==p.locator('.burn-combined b').all_text_contents()
+        if path:
+            p.select_option('#wallet-filter','-3')
+            assert p.locator('#totals b').all_text_contents()==['17.584506225','74,948,727.077583','74,948,727.077583']
+            assert p.locator('#entries .boost').count()==12
+            p.select_option('#wallet-filter','-1')
         p.click('#boost-toggle')
         panel=p.locator('#supply-burns')
         if out: panel.screenshot(path=str(out/'details.png'))
