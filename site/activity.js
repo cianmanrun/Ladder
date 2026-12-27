@@ -52,10 +52,11 @@ function entry(r) {
   const date = Number.isSafeInteger(r.t) ? new Date(r.t*1000).toISOString().slice(0,19).replace('T',' ') + ' UTC' : 'Slot ' + r.slot
   const source='<span class="source">'+link('https://solscan.io/account/'+r.wallet,abbr(r.wallet))+'</span>'
   const proof = r.kind === 'Burn' ? '<a href="' + root + 'proof/?sig=' + r.sig + '">Verify</a>' : ''
+  const trace = '<a href="' + root + 'analytics/?receipt='+[r.sig,r.kind,r.wallet].join('.')+'#receipt-trail">Trace</a>'
   const cost = r.paid ? '<small>' + formatUnits(r.paid,9) + ' SOL</small>' : ''
   return '<div class="entry"><b class="' + r.kind.toLowerCase() + '">' + r.kind + source +
     '</b><div>' + formatUnits(r.units,r.decimals) + ' $BURNONE' + cost + '</div><time>' + esc(date) +
-    '</time><div>' + proof + link('https://solscan.io/tx/'+r.sig,abbr(r.sig)) + '</div></div>'
+    '</time><div>' + trace + proof + link('https://solscan.io/tx/'+r.sig,abbr(r.sig)) + '</div></div>'
 }
 
 function render(s) {
@@ -102,7 +103,7 @@ function render(s) {
       'Checked '+s.time+' UTC'
     const message = !ready ? (s.failed ? 'Retrying receipt checks. Figures may be incomplete.' : 'Checking finalized history…') :
       !s.rows.length ? 'No finalized activity yet. '+state : count+' · '+state
-    window.dispatchEvent(new CustomEvent('burnone:analysis',{detail:{mint:s.mint,rows:s.rows,ready,message}}))
+    window.dispatchEvent(new CustomEvent('burnone:analysis',{detail:{mint:s.mint,rows:s.rows,ready,message,wallets,synced:ready&&!indexed&&!s.failed}}))
   }
 }
 $('pager').firstElementChild.onclick = () => { page--; render(run) }

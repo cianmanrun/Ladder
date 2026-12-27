@@ -1,0 +1,27 @@
+<section class="an-block" id="trail">
+<div class="heading"><h2>From buyback to burn</h2><button class="text" id="tr-export">Export matches CSV</button></div>
+<p>How much of each wallet’s buying is covered by later burns? Match the oldest purchases first, within the same wallet. This accounting estimate cannot identify individual tokens.</p>
+<div class="tr-stats" id="tr-stats"></div>
+<div id="tr-wallets"></div>
+<div class="tr-line"><span id="tr-status" role="status"></span><button class="text" id="tr-refresh">Refresh balances</button></div>
+<p class="tr-note">The gap is purchases minus burns. The balance is a separate read of the associated token account on Solana. Transfers and other accounts can make these numbers differ.</p>
+<div class="tr-check">
+<h3>Supply check</h3>
+<div id="tr-supply"></div>
+<p class="tr-note">Starting supply minus the current mint supply, compared with burns in our ledger. Any difference is unattributed and can include activity outside these wallets or a delay in indexing.</p>
+</div>
+<div id="receipt-trail">
+<h3>Trace a receipt</h3>
+<div class="tr-controls">
+<label>Wallet<select id="tr-wallet"><option value="">Both wallets</option></select></label>
+<label>Show<select id="tr-type"><option value="all">All receipts</option><option>Buyback</option><option>Burn</option><option value="open">Unmatched purchases</option><option value="excess">Unmatched burns</option></select></label>
+<label>Transaction<input id="tr-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search by signature" maxlength="110"></label>
+<button class="text" id="tr-clear">Reset</button>
+</div>
+<div id="tr-view">
+<div><div id="tr-list"></div><div class="tr-pager"><button class="plain" id="tr-prev">Prev</button><span id="tr-pages"></span><button class="plain" id="tr-next">Next</button></div></div>
+<aside id="tr-detail" aria-live="polite"></aside>
+</div>
+<div id="tr-feedback" role="status"></div>
+</div>
+</section>

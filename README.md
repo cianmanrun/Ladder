@@ -88,3 +88,25 @@ Rebuild with `python tools/build.py`. Run `npm test`, `python tools/verify.py`
 and `python tools/analytics_browser.py` (Playwright and Chrome). The browser
 check uses the live public mint feed and tests export, receipts, playback,
 keyboard controls and responsive layouts.
+
+### Wallet reconciliation
+
+Open `/analytics/#trail` or use **Trace** on any activity row. The receipt
+URL contains a signature, action and wallet, so a single transaction with
+multiple actions can be shared unambiguously. The interval comparison accepts
+only complete 10M blocks.
+
+The FIFO view uses the same ordering as replay. A wallet's oldest eligible
+lots are consumed first. Unmatched burns never match later purchases. This
+is accounting attribution, not proof of provenance. The median uses the
+first elapsed time at which at least half the matched, timestamped units
+are covered. CSV rows are either a match or an unmatched part with one
+empty signature. Amounts are in millionths of a token.
+
+Once both receipt streams catch up, the browser derives both Token-2022 ATAs
+and reads them together with the mint at finalized commitment. A missing ATA
+is distinct from an open account with zero balance. Supply reduction outside
+the tracked total stays unattributed. The independent RPC read can be newer
+than the latest indexed receipt. Refresh is read-only and needs no wallet.
+
+Run `python tools/trail_browser.py` with Playwright, Chrome and network access.

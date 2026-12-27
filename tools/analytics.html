@@ -1,7 +1,7 @@
 <section class="lead an-intro">
 <h1>Buyback analytics</h1>
 <p>What does it cost to buy back another <em>1%</em> of $BURNONE? Each full interval covers 10 million tokens from the original billion.</p>
-<div class="linkbar"><a href="#replay">Replay the experiment</a><a href="#method">Calculation notes</a><a href="@/history/">Wallet activity</a></div>
+<div class="linkbar"><a href="#trail">From buyback to burn</a><a href="#replay">Replay the experiment</a><a href="#method">Calculation notes</a><a href="@/history/">Wallet activity</a></div>
 <p id="an-state" role="status">Checking the official mint…</p>
 </section>
 <div id="analysis" hidden>
@@ -16,8 +16,15 @@
 </div>
 <aside id="an-detail" aria-live="polite"></aside>
 </div>
+<details id="an-compare" hidden><summary>Compare two completed intervals</summary>
+<div class="tr-controls"><label>First interval<select id="an-first"></select></label>
+<label>Second interval<select id="an-second"></select></label>
+<button class="text" id="an-swap">Swap intervals</button></div>
+<div id="an-result" aria-live="polite"></div>
+</details>
 <details id="an-receipts"><summary id="an-summary">Underlying transactions</summary><div id="an-parts"></div></details>
 </section>
+{{trail}}
 <section id="replay" class="an-block">
 <div class="heading"><h2>Replay the experiment</h2><span id="an-step"></span></div>
 <p>Follow the two wallets, one event at a time. A buyback leaves the $1 target unchanged. A burn lowers it by one dollar for every token destroyed.</p>
@@ -44,6 +51,7 @@
 <ol class="steps">
 <li><b>Cost &amp; price</b><span>Both wallets count. We use the SOL spent inside each verified swap, excluding the launch purchase, network fees and unrelated tips. Average price is total allocated SOL divided by tokens bought.</span></li>
 <li><b>Split trades</b><span>When a swap crosses a 10M boundary, each interval receives its proportional cost, rounded to the nearest lamport. The last part receives the remainder. Open intervals show actual purchases so far.</span></li>
+<li><b>Matching burns</b><span>Each burn draws from earlier purchases by the same wallet, oldest first. Unmatched burns stay separate. This convention ignores transfers. The median wait is weighted by matched token quantity, excluding pairs without valid timestamps.</span></li>
 <li><b>Time &amp; order</b><span>The clock starts at the first buyback or the preceding interval’s completion and stops at the last included purchase. Replay advances by event, ordered by slot. Ties use signature order, with a purchase before a burn in the same transaction.</span></li>
 <li><b>What changed?</b><span>Start with one billion tokens and subtract only finalized burns signed by the two tracked wallets. The result at $1 is a reference valuation. Other holders’ burns can lower the actual supply further. This is not a price forecast.</span></li>
 </ol>
