@@ -1,7 +1,7 @@
 """Build the static BurnOne site."""
 from pathlib import Path
 from datetime import datetime, timezone
-import html, json, re
+import base64, hashlib, html, json, re
 root=Path(__file__).resolve().parents[1]
 site=root/'site'
 def write(name,data):
@@ -14,24 +14,35 @@ market=(root/'tools/market.html').read_text(encoding='utf8').replace('{{plot}}',
 extra=json.loads((root/'tools/tracking.json').read_bytes())['additionalWallets']
 if not all(re.fullmatch('[1-9A-HJ-NP-Za-km-z]{32,44}',a) for a in extra) or len(set([asset['reserveWallet'],*extra]))!=len(extra)+1:
     raise ValueError('Invalid tracking wallets')
+theme=(root/'tools/theme.js').read_text(encoding='utf8').strip()
+theme_hash=base64.b64encode(hashlib.sha256(theme.encode('utf8')).digest()).decode('ascii')
+mark=(site/'img/mark.svg').read_text(encoding='utf8').strip().replace('#0b0b0a','currentColor').replace('<svg ', '<svg aria-hidden="true" width="32" height="32" ')
+theme_button='''<button type="button" id="theme-toggle" aria-label="Dark mode" aria-pressed="false">
+<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75">
+<path class="moon" d="M21 13.1A9.2 9.2 0 0 1 10.9 3a9.2 9.2 0 1 0 10.1 10.1Z"/>
+<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1.5v3m0 15v3M1.5 12h3m15 0h3M4.6 4.6l2.1 2.1m10.6 10.6 2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></g>
+</svg></button>'''
 pump='https://pump.fun/'
 ca_button='<button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button>'
 def page(path,title,body,active='',module=''):
     p='../'*path.count('/') or './'
     header=''.join(f'<a href="{p}{href}"'+(' aria-current="page"' if active==label else '')+f'>{label}</a>' for label,href in [('Launch','launch/'),('Coins','coins/'),('Rewards','rewards/'),('Activity','history/'),('Analytics','analytics/'),('Proof','proof/'),('Rules','rules/')])
-    version='bo20' if module=='analytics' else 'bo18'
+    version='bo21' if module in ('analytics','market','rules') else 'bo18'
     write(path+'index.html',f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob: https://arweave.net https://*.arweave.net; connect-src 'self' https://arweave.net https://*.arweave.net wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-{theme_hash}'; img-src 'self' data: blob: https://arweave.net https://*.arweave.net; connect-src 'self' https://arweave.net https://*.arweave.net wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>{html.escape(title)}{' · BurnOne' if path else ''}</title>
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff">
+<script>{theme}</script>
 <link rel="icon" href="{p}img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="{p}fonts/geist.woff2">
-<link rel="stylesheet" href="{p}style.css?v=bo20"></head>
-<body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}"><img src="{p}img/mark.svg" alt="" width="32" height="32">BurnOne</a>
+<link rel="stylesheet" href="{p}style.css?v=bo21"></head>
+<body data-root="{p}"><header class="top wrap"><a class="logo" href="{p}">{mark}BurnOne</a>
 <nav id="nav" aria-label="Main">{header}</nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="{pump}" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a>{ca_button}</div>
+{theme_button}
 <button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">{body.replace('@/',p)}</main>
 {picker if 'id="connect"' in body else ''}
@@ -149,7 +160,7 @@ page('proof/','Proof',"""<section class="lead"><h1>Verify a burn.</h1><p>Look up
 page("rules/","Rules","""<section class="lead"><h1>What changes at $1?</h1><p>A dollar is a price per token. The total valuation at that price is simply the number of tokens left multiplied by one dollar.</p></section>
 <section><h2>Two lines, one crossing.</h2>
 <div class="formula">Price = total valuation ÷ outstanding supply</div>
-<p class="sub">The orange line tracks the valuation at $1. The black line holds the valuation you enter constant. If they cross, the implied price is $1. This is a mathematical scenario, not a forecast.</p>
+<p class="sub">The orange line tracks the valuation at $1. The horizontal line shows the fixed valuation you enter. If they cross, the implied price is $1. This is a mathematical scenario, not a forecast.</p>
 <ol class="steps"><li><b>Start with 1 billion.</b><span>At a fixed $250 million valuation, one token is worth $0.25.</span></li>
 <li><b>Retire half.</b><span>With 500 million tokens left, that same valuation implies $0.50 per token.</span></li>
 <li><b>Retire three quarters.</b><span>With 250 million left, a $250 million valuation implies $1. The market can also reprice the token downward.</span></li></ol>"""+lab+"""</section>"""+guide.replace('<a href="@/rules/">Read the rules</a>','<a href="@/launch/">Launch a coin</a>')+"""
@@ -163,7 +174,7 @@ page("rules/","Rules","""<section class="lead"><h1>What changes at $1?</h1><p>A 
 <li><b>When orders wait</b><span>The operator skips orders smaller than 0.0001 SOL, larger than 1% of quote depth or failing price and balance checks. It waits for finality before processing another order. A failed or ambiguous transaction needs reconciliation. Running the website alone cannot trade.</span></li>
 <li><b>What is live?</b><span>Market charts start with the official mint. Public token lookups, the supply calculator and transaction checks are available. The launch form requests wallet approval on Solana mainnet. A launch locks fee recipients. Each reserve owner runs the strategy independently. The public feed reports finalized actions only.</span></li>
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
-</ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>Live readings pair finalized supply with a USD price. The black line is price multiplied by that supply. The orange line uses the same supply at $1 per token. Their ratio is the token price in dollars.<p>Between finalized readings, we use completed USD candles. For a mint with issuance disabled, we take the next supply reading and add back confirmed burns after each close. Untracked burns can make this a lower bound. Hover or tap to inspect the supply source. Dashed spans connect readings more than 30 minutes apart when no intermediate prices are available.</p></div></section>
+</ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>Live readings pair finalized supply with a USD price. The market cap line shows price multiplied by that supply. The orange line uses the same supply at $1 per token. Their ratio is the token price in dollars.<p>Between finalized readings, we use completed USD candles. For a mint with issuance disabled, we take the next supply reading and add back confirmed burns after each close. Untracked burns can make this a lower bound. Hover or tap to inspect the supply source. Dashed spans connect readings more than 30 minutes apart when no intermediate prices are available.</p></div></section>
 <section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. Before bars are indexed, the area view can show observed quotes, including a labeled estimate from Pump virtual reserves and Jupiter SOL/USD. These estimates are not executed trades. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. Project transactions appear in Activity.</p></div></section>""",'Rules','rules')
 page("launch/","Launch a coin","""<section class="hero launch"><div><h1>Launch a coin</h1>
 <p class="intro">Create one billion tokens on Pump.fun. Launch on Solana with a fixed 80 / 20 creator fee split.</p>

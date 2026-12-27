@@ -230,8 +230,8 @@ function details(i) {
             '" cy="' +
             o[k + 'Y'] +
             '" r="5" fill="' +
-            (k === 'target' ? '#e85211' : '#111') +
-            '" stroke="white"/>',
+            (k === 'target' ? 'var(--chart-accent, #e85211)' : 'var(--chart-ink, #111)') +
+            '" stroke="var(--surface, white)"/>',
         )
         .join('')
     : ''
@@ -288,7 +288,7 @@ function render() {
   const t0 = rows[0].t
   coords = rows.map((r) => (duration === 0 ? right : left + ((right - left) * (r.t - t0)) / duration))
   const y = (v) => bottom - at(v, bounds, log) * (bottom - top)
-  const text = (x, y, label, anchor = 'end', size = 11, color = '#666', weight = 400) =>
+  const text = (x, y, label, anchor = 'end', size = 11, color = 'var(--chart-dim, #666)', weight = 400) =>
     '<text x="' +
     x +
     '" y="' +
@@ -335,7 +335,7 @@ function render() {
   const sparse=rows.some((_,i)=>i>0&&disconnected(i))
   if(sparse)$('axis-note').textContent+=' Dashed spans connect separated readings.'
   for (const key of ['target', 'actual']) {
-    const color = key === 'target' ? '#ef5614' : '#0d0d0d'
+    const color = key === 'target' ? 'var(--chart-accent, #ef5614)' : 'var(--chart-ink, #0d0d0d)'
     let d = '',
       dots = ''
     rows.forEach((r, i) => {

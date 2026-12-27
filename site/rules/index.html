@@ -1,20 +1,71 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob: https://arweave.net https://*.arweave.net; connect-src 'self' https://arweave.net https://*.arweave.net wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-hCiqEIEK26hJB9SqjXjHadq6Wc82vbXkp4AXquAKp5I='; img-src 'self' data: blob: https://arweave.net https://*.arweave.net; connect-src 'self' https://arweave.net https://*.arweave.net wss://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com https://api.dexscreener.com https://datapi.jup.ag https://api.geckoterminal.com https://raw.githubusercontent.com https://api.github.com https://ntfy.sh https://turbo.ardrive.io; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Rules · BurnOne</title>
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff">
+<script>// Runs before styles load. Only an explicit choice overrides the OS setting.
+;(() => {
+  const key = 'burnone.theme'
+  const system = window.matchMedia('(prefers-color-scheme: dark)')
+  const root = document.documentElement
+  const color = document.querySelector('meta[name="theme-color"]')
+  let chosen
+  function read() {
+    try { return localStorage.getItem(key) } catch { return null }
+  }
+  function apply() {
+    const dark = chosen === 'dark' || (chosen !== 'light' && system.matches)
+    root.dataset.theme = dark ? 'dark' : 'light'
+    color.content = dark ? '#101112' : '#ffffff'
+    const button = document.getElementById('theme-toggle')
+    if (button) {
+      button.setAttribute('aria-pressed', String(dark))
+      button.title = dark ? 'Switch to light mode' : 'Switch to dark mode'
+    }
+  }
+  chosen = read()
+  apply()
+  document.addEventListener('DOMContentLoaded', () => {
+    const button = document.getElementById('theme-toggle')
+    button.onclick = () => {
+      chosen = root.dataset.theme === 'dark' ? 'light' : 'dark'
+      apply()
+      try { localStorage.setItem(key, chosen) } catch { /* Keep the page usable without storage. */ }
+    }
+    apply()
+  })
+  system.addEventListener('change', apply)
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) {
+      chosen = read()
+      apply()
+    }
+  })
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      chosen = read()
+      apply()
+    }
+  })
+})()</script>
 <link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
-<link rel="stylesheet" href="../style.css?v=bo20"></head>
-<body data-root="../"><header class="top wrap"><a class="logo" href="../"><img src="../img/mark.svg" alt="" width="32" height="32">BurnOne</a>
+<link rel="stylesheet" href="../style.css?v=bo21"></head>
+<body data-root="../"><header class="top wrap"><a class="logo" href="../"><svg aria-hidden="true" width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path fill="currentColor" d="M3 12 17 2h7v25h9v6H3v-6h12V12l-12 8Z"/><path fill="#f55b18" d="M27 1h6v18h-6z"/></svg>BurnOne</a>
 <nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../rewards/">Rewards</a><a href="../history/">Activity</a><a href="../analytics/">Analytics</a><a href="../proof/">Proof</a><a href="../rules/" aria-current="page">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
+<button type="button" id="theme-toggle" aria-label="Dark mode" aria-pressed="false">
+<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75">
+<path class="moon" d="M21 13.1A9.2 9.2 0 0 1 10.9 3a9.2 9.2 0 1 0 10.1 10.1Z"/>
+<g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1.5v3m0 15v3M1.5 12h3m15 0h3M4.6 4.6l2.1 2.1m10.6 10.6 2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></g>
+</svg></button>
 <button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap"><section class="lead"><h1>What changes at $1?</h1><p>A dollar is a price per token. The total valuation at that price is simply the number of tokens left multiplied by one dollar.</p></section>
 <section><h2>Two lines, one crossing.</h2>
 <div class="formula">Price = total valuation ÷ outstanding supply</div>
-<p class="sub">The orange line tracks the valuation at $1. The black line holds the valuation you enter constant. If they cross, the implied price is $1. This is a mathematical scenario, not a forecast.</p>
+<p class="sub">The orange line tracks the valuation at $1. The horizontal line shows the fixed valuation you enter. If they cross, the implied price is $1. This is a mathematical scenario, not a forecast.</p>
 <ol class="steps"><li><b>Start with 1 billion.</b><span>At a fixed $250 million valuation, one token is worth $0.25.</span></li>
 <li><b>Retire half.</b><span>With 500 million tokens left, that same valuation implies $0.50 per token.</span></li>
 <li><b>Retire three quarters.</b><span>With 250 million left, a $250 million valuation implies $1. The market can also reprice the token downward.</span></li></ol><div class="lab">
@@ -42,13 +93,13 @@
 <li><b>When orders wait</b><span>The operator skips orders smaller than 0.0001 SOL, larger than 1% of quote depth or failing price and balance checks. It waits for finality before processing another order. A failed or ambiguous transaction needs reconciliation. Running the website alone cannot trade.</span></li>
 <li><b>What is live?</b><span>Market charts start with the official mint. Public token lookups, the supply calculator and transaction checks are available. The launch form requests wallet approval on Solana mainnet. A launch locks fee recipients. Each reserve owner runs the strategy independently. The public feed reports finalized actions only.</span></li>
 <li><b>What is outside the model?</b><span>Market depth, slippage, holder behavior, future issuance and liquidity withdrawals. Reducing supply does not create demand. A token can lose its entire value.</span></li>
-</ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>Live readings pair finalized supply with a USD price. The black line is price multiplied by that supply. The orange line uses the same supply at $1 per token. Their ratio is the token price in dollars.<p>Between finalized readings, we use completed USD candles. For a mint with issuance disabled, we take the next supply reading and add back confirmed burns after each close. Untracked burns can make this a lower bound. Hover or tap to inspect the supply source. Dashed spans connect readings more than 30 minutes apart when no intermediate prices are available.</p></div></section>
+</ol></section><section class="row"><h2 id="cap-method">The $1 crossing</h2><div>Live readings pair finalized supply with a USD price. The market cap line shows price multiplied by that supply. The orange line uses the same supply at $1 per token. Their ratio is the token price in dollars.<p>Between finalized readings, we use completed USD candles. For a mint with issuance disabled, we take the next supply reading and add back confirmed burns after each close. Untracked burns can make this a lower bound. Hover or tap to inspect the supply source. Dashed spans connect readings more than 30 minutes apart when no intermediate prices are available.</p></div></section>
 <section class="row"><h2>Price and trade markers</h2><div>Price bars use Jupiter or GeckoTerminal in UTC. Before bars are indexed, the area view can show observed quotes, including a labeled estimate from Pump virtual reserves and Jupiter SOL/USD. These estimates are not executed trades. The latest matched quote sets the current price when available. DEX Screener provides pool details and volume. The chart highlights a selection of larger swaps from the indexed pool. Dots sit on the corresponding candle close. Select one for the actual execution price and transaction. These are public trades, not orders from BurnOne.<p>Horizontal levels mark 10%, 20%, 30% and 40% below the selected range high when visible. They do not represent executed orders. Project transactions appear in Activity.</p></div></section></main>
 
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="../rules/">Method</a><a href="../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="../common.js?v=bo7"></script>
 <script type="module" src="../official.js?v=bo13"></script>
-<script type="module" src="../rules.js?v=bo18"></script>
+<script type="module" src="../rules.js?v=bo21"></script>
 
 
 </body></html>

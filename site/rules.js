@@ -1,4 +1,4 @@
-import './lab.js?v=bo7'
+import './lab.js?v=bo21'
 import { $, facts, table } from './common.js?v=bo7'
 import { budget } from './model.mjs'
 const amount = (v) => +(v / 1e9).toFixed(9) + ' SOL'

@@ -20,11 +20,11 @@ function chart(pc, m) {
     now = px(pc / 100),
     target = py(m.remaining),
     fixed = py(cap)
-  const tx = (x, y, t, c = '#696969', a = 'start') =>
+  const tx = (x, y, t, c = 'var(--chart-dim, #696969)', a = 'start') =>
     `<text x="${x}" y="${y}" fill="${c}" font-size="12" text-anchor="${a}">${t}</text>`
-  const line = (a, b, c, d, color = '#e3e3e3', wide = 1, style = '') =>
+  const line = (a, b, c, d, color = 'var(--chart-grid, #e3e3e3)', wide = 1, style = '') =>
     `<path d="M${a},${b} L${c},${d}" stroke="${color}" stroke-width="${wide}" ${style}/>`
-  const orange = '#ed5513'
+  const orange = 'var(--chart-accent, #ed5513)'
   const caption = pc > 49 ? 'end' : 'start'
   const offset = pc > 49 ? -10 : 10
   const near = Math.abs(target - fixed) < 23
@@ -33,16 +33,16 @@ function chart(pc, m) {
     valueAnchor = pc < 50 ? 'end' : 'start'
   const valY = fixed < 32 ? fixed + 18 : fixed - 9
   plot.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Target valuation $${full(m.remaining)} versus a fixed valuation of $${full(cap)}">
- <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(36)"><path stroke="#ef5a16" stroke-opacity=".31" d="M0 0V6" stroke-width="1.35"/></pattern></defs>
- ${[0, 0.25, 0.5, 0.75, 1].map((f) => line(left, py(initial * f), x, py(initial * f)) + line(px(f), top, px(f), b, '#eee') + tx(px(f), h - 5, f * 100 + '%', '#717171', f === 0 ? 'start' : f === 1 ? 'end' : 'middle')).join('')}
+ <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(36)"><path stroke="var(--chart-accent, #ef5a16)" stroke-opacity=".31" d="M0 0V6" stroke-width="1.35"/></pattern></defs>
+ ${[0, 0.25, 0.5, 0.75, 1].map((f) => line(left, py(initial * f), x, py(initial * f)) + line(px(f), top, px(f), b, 'var(--chart-grid, #eee)') + tx(px(f), h - 5, f * 100 + '%', 'var(--chart-dim, #717171)', f === 0 ? 'start' : f === 1 ? 'end' : 'middle')).join('')}
  <path d="M${left} ${fixed}V${top} L${now} ${target} V${fixed}Z" fill="url(#hatch)"/>
- ${line(now, top, now, b, '#888', 1, 'stroke-dasharray="3 4"')}
+ ${line(now, top, now, b, 'var(--chart-rule, #888)', 1, 'stroke-dasharray="3 4"')}
  ${line(left, top, x, b, orange, 2.4)}
- ${line(left, fixed, x, fixed, '#111', 2.1)}
- <circle cx="${px(m.cross / 100)}" cy="${fixed}" r="4.5" stroke="white" stroke-width="1.5"/>
- <circle cx="${now}" cy="${target}" r="5" fill="${orange}" stroke="white" stroke-width="1.6"/>
- ${tx(valueX, valY, 'Fixed · $' + short(cap), '#111', valueAnchor)}
- ${tx(now + offset, near && fixed < 32 ? target + 34 : near && target > h - 55 ? target - 27 : near ? target + 19 : captionY, '$1 target', '#c2410b', caption)}
+ ${line(left, fixed, x, fixed, 'var(--chart-ink, #111)', 2.1)}
+ <circle cx="${px(m.cross / 100)}" cy="${fixed}" r="4.5" fill="var(--chart-ink, black)" stroke="var(--surface, white)" stroke-width="1.5"/>
+ <circle cx="${now}" cy="${target}" r="5" fill="${orange}" stroke="var(--surface, white)" stroke-width="1.6"/>
+ ${tx(valueX, valY, 'Fixed · $' + short(cap), 'var(--chart-ink, #111)', valueAnchor)}
+ ${tx(now + offset, near && fixed < 32 ? target + 34 : near && target > h - 55 ? target - 27 : near ? target + 19 : captionY, '$1 target', 'var(--accent-ink, #c2410b)', caption)}
  </svg>`
 }
 function refresh() {
