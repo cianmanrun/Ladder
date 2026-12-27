@@ -1,4 +1,5 @@
 import './burns.js?v=bo22'
+import boost from './boost-data.js'
 import { $, rpc, valid, esc, root, link, abbr } from './common.js?v=bo7'
 import { onToken } from './official.js?v=bo13'
 import { trackedReceipts, formatUnits } from './ledger.mjs?v=bo16'
@@ -7,6 +8,11 @@ const wallet = $('ledger').dataset.wallet, size = Number($('ledger').dataset.siz
 const wallets=[...new Set([wallet,...$('ledger').dataset.extra.split(',').filter(x=>valid(x))])]
 const startSlot=Number($('ledger').dataset.startSlot || 0)
 const commitment = 'finalized'
+const boostRows=boost.rows.map(r=>({...r,kind:'BOOST',wallet:boost.vault,decimals:6,units:BigInt(r.units),paid:BigInt(r.paid)}))
+const combined=s=>Boolean($('supply-burns') && s.mint===boost.mint)
+function allRows(s){
+  return combined(s)?[...s.rows,...boostRows].sort((a,b)=>b.slot-a.slot||a.sig.localeCompare(b.sig)):s.rows
+}
 let walletIndex=-1
 function notify(s){
   s.rows.sort((a,b)=>b.slot-a.slot || a.sig.localeCompare(b.sig))
@@ -42,7 +48,7 @@ async function preload(s){
 $('wallet-filter')?.addEventListener('change',e=>{walletIndex=Number(e.target.value);page=0;render(run)})
 $('ledger-csv')?.addEventListener('click',()=>{
   if(!run)return
-  const data=['slot,signature,wallet,mint,action,token_base_units,paid_lamports',...run.rows.map(r=>
+  const data=['slot,signature,wallet,mint,action,token_base_units,paid_lamports',...allRows(run).map(r=>
     [r.slot,r.sig,r.wallet,run.mint,r.kind,r.units,r.paid].join(','))]
   const url=URL.createObjectURL(new Blob([data.join('\n')],{type:'text/csv'}))
   const a=document.createElement('a');a.href=url;a.download='BurnOne-activity.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
@@ -53,8 +59,8 @@ let lastSlot = -1, lastBalance = ''
 function entry(r) {
   const date = Number.isSafeInteger(r.t) ? new Date(r.t*1000).toISOString().slice(0,19).replace('T',' ') + ' UTC' : 'Slot ' + r.slot
   const source='<span class="source">'+link('https://solscan.io/account/'+r.wallet,abbr(r.wallet))+'</span>'
-  const proof = r.kind === 'Burn' ? '<a href="' + root + 'proof/?sig=' + r.sig + '">Verify</a>' : ''
-  const trace = '<a href="' + root + 'analytics/?receipt='+[r.sig,r.kind,r.wallet].join('.')+'#receipt-trail">Trace</a>'
+  const proof = r.kind !== 'Buyback' ? '<a href="' + root + 'proof/?sig=' + r.sig + '">Verify</a>' : ''
+  const trace = r.kind==='BOOST' ? '' : '<a href="' + root + 'analytics/?receipt='+[r.sig,r.kind,r.wallet].join('.')+'#receipt-trail">Trace</a>'
   const cost = r.paid ? '<small>' + formatUnits(r.paid,9) + ' SOL</small>' : ''
   return '<div class="entry"><b class="' + r.kind.toLowerCase() + '">' + r.kind + source +
     '</b><div>' + formatUnits(r.units,r.decimals) + ' $BURNONE' + cost + '</div><time>' + esc(date) +
@@ -63,9 +69,10 @@ function entry(r) {
 
 function render(s) {
   if (!s || s !== run) return
-  const scope=s.rows.filter(r=>walletIndex<0||r.wallet===wallets[walletIndex])
+  const scope=allRows(s).filter(r=>walletIndex===-1 || (walletIndex===-2 && r.kind!=='BOOST') ||
+    (walletIndex===-3 && r.kind==='BOOST') || r.wallet===wallets[walletIndex])
   if($('ledger-csv'))$('ledger-csv').disabled=!s.rows.length
-  const rows = scope.filter(r => filter === 'All' || r.kind === filter)
+  const rows = scope.filter(r => filter === 'All' || r.kind === 'BOOST' || r.kind === filter)
   const pages = Math.max(1,Math.ceil(rows.length/size))
   page = Math.max(0,Math.min(page,pages-1))
   const pager = $('pager')
@@ -79,10 +86,12 @@ function render(s) {
   }
   const partial = s.streams.some(x=>x.older) || s.pending.size
   const totals = $('totals')
+  if(combined(s))$('ledger').querySelector('h2').textContent=walletIndex===-1?'Activity including BOOST':
+    walletIndex===-3?'pump.fun BOOST activity':'BurnOne wallet activity'
   totals.hidden = !s.ready || Boolean(partial && !s.rows.length)
   if (!totals.hidden) {
-    const decimals = s.rows[0]?.decimals ?? 0
-    const sum = kind => scope.reduce((n,r) => n+(kind === 'SOL' ? r.paid : r.kind === kind ? r.units : 0n),0n)
+    const decimals = scope[0]?.decimals ?? 6
+    const sum = kind => scope.reduce((n,r) => n+(kind === 'SOL' ? r.paid : (r.kind === kind || r.kind==='BOOST') ? r.units : 0n),0n)
     totals.innerHTML = [['SOL spent',formatUnits(sum('SOL'),9)],
       ['$BURNONE bought',formatUnits(sum('Buyback'),decimals)],
       ['$BURNONE burned',formatUnits(sum('Burn'),decimals)]].map(([label,value])=>'<div><small>'+label+'</small><b>'+value+'</b></div>').join('')
@@ -262,6 +271,20 @@ onToken(mint => {
   page = 0
   filter = 'All'
   run = mint ? {mint,floor:startSlot-1,rows:[],streams:wallets.map(address=>({address})),seen:new Set(),pending:new Set(),fresh:new Set(),inflight:new Set()} : null
+  walletIndex=-1
+  const include=run && combined(run)
+  const selector=$('wallet-filter')
+  if(selector){
+    selector.querySelectorAll('[data-boost-source]').forEach(x=>x.remove())
+    selector.options[0].textContent=include?'All incl. BOOST':'Both wallets'
+    if(include)for(const [id,label] of [[-2,'Both wallets'],[-3,'pump.fun BOOST']]){
+      const option=new Option(label,String(id))
+      option.dataset.boostSource=''
+      selector.add(option)
+    }
+    selector.value='-1'
+  }
+  $('ledger').querySelector('h2').textContent=include?'Activity including BOOST':'BurnOne wallet activity'
   if(run)run.loading=preload(run)
   if($('ledger-csv'))$('ledger-csv').disabled=true
   for (const id of ['totals','pager','filters']) if ($(id)) $(id).hidden = true

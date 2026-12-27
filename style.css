@@ -2309,6 +2309,7 @@ dialog::backdrop {
 .burn-breakdown b{font-variant-numeric:tabular-nums;font-size:clamp(14px,1.35vw,18px);letter-spacing:-.035em;font-weight:520}
 .burn-breakdown .burn-combined{border-top:1px solid var(--ink)}
 .burn-combined b,.burn-combined span{font-weight:690}
+.burn-combined b,#entries .boost{color:var(--heat)}
 #boost-toggle{width:fit-content;padding:0;background:none;border:0;color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:inherit;cursor:pointer}
 #boost-toggle:hover{color:var(--heat)}
 #boost-toggle::before,#burn-count::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;background:var(--heat)}
