@@ -1,7 +1,6 @@
-// Runs before styles load. Only an explicit choice overrides the OS setting.
+// Runs before styles load. Dark mode is opt-in on all devices.
 ;(() => {
   const key = 'burnone.theme'
-  const system = window.matchMedia('(prefers-color-scheme: dark)')
   const root = document.documentElement
   const color = document.querySelector('meta[name="theme-color"]')
   let chosen
@@ -9,8 +8,9 @@
     try { return localStorage.getItem(key) } catch { return null }
   }
   function apply() {
-    const dark = chosen === 'dark' || (chosen !== 'light' && system.matches)
+    const dark = chosen === 'dark'
     root.dataset.theme = dark ? 'dark' : 'light'
+    document.querySelector('meta[name="color-scheme"]').content = root.dataset.theme
     color.content = dark ? '#101112' : '#ffffff'
     const button = document.getElementById('theme-toggle')
     if (button) {
@@ -29,7 +29,6 @@
     }
     apply()
   })
-  system.addEventListener('change', apply)
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) {
       chosen = read()

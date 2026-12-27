@@ -37,10 +37,11 @@ with sync_playwright() as pw:
     visit('')
     check('light')
     p.emulate_media(color_scheme='dark')
-    p.wait_for_selector('html[data-theme="dark"]')
-    check('dark')
-    p.locator('#theme-toggle').click()
+    p.wait_for_timeout(100)
     check('light')
+    visit('')
+    check('light')
+    assert p.evaluate('window.firstTheme') != 'dark'
     p.emulate_media(color_scheme='light')
     p.locator('#theme-toggle').click()
     p.reload(wait_until='domcontentloaded')
@@ -89,10 +90,10 @@ with sync_playwright() as pw:
     standalone=b.new_page(color_scheme='dark')
     standalone.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
     standalone.goto(base+'proof/',wait_until='domcontentloaded')
-    assert standalone.locator('html').get_attribute('data-theme')=='dark'
-    standalone.locator('#theme-toggle').click()
     assert standalone.locator('html').get_attribute('data-theme')=='light'
-    print('9 pages, OS theme, override, refresh, keyboard, blocked storage, cross-tab sync, 36 widths',errors,flush=True)
+    standalone.locator('#theme-toggle').click()
+    assert standalone.locator('html').get_attribute('data-theme')=='dark'
+    print('9 pages, light default on both OS themes, override, refresh, keyboard, blocked storage, cross-tab sync, 36 widths',errors,flush=True)
     b.close()
     assert not errors
 server.shutdown()
