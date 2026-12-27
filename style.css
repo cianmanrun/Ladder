@@ -2297,3 +2297,42 @@ dialog::backdrop {
   .top .actions {gap:clamp(4px, calc(10vw - 28px), 9px)}
   .top #menu, .top #theme-toggle {width:26px}
 }
+
+/* Supply reconciliation and the completed BOOST migration. */
+#supply-burns .heading{gap:12px}
+.burn-overview{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;margin:20px 0 24px}
+#burn-share{font-size:clamp(46px,5vw,72px);letter-spacing:-.065em;line-height:1;color:var(--heat)}
+#burn-all{color:var(--dim);font-size:18px}
+.burn-breakdown>div{display:grid;grid-template-columns:1.04fr .9fr 1.15fr 1.15fr;gap:8px;border-top:1px solid var(--line);padding:14px 0;align-items:baseline;text-align:right}
+.burn-breakdown>div>:first-child{text-align:left}
+.burn-head,#burn-reconcile,#boost-note,.boost-paging{font-size:14px;color:var(--dim)}
+.burn-breakdown b{font-variant-numeric:tabular-nums;font-size:clamp(14px,1.35vw,18px);letter-spacing:-.035em;font-weight:520}
+.burn-breakdown .burn-combined{border-top:1px solid var(--ink)}
+.burn-combined b,.burn-combined span{font-weight:690}
+#boost-toggle{width:fit-content;padding:0;background:none;border:0;color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:inherit;cursor:pointer}
+#boost-toggle:hover{color:var(--heat)}
+#boost-toggle::before,#burn-count::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;background:var(--heat)}
+#burn-count::before{background:var(--ink)}
+.burn-meter{height:6px;display:flex;background:var(--line);margin:13px 0 12px}
+#bar-own{background:var(--ink)}
+#bar-boost{background:var(--heat)}
+#burn-reconcile,#boost-note{line-height:1.5}
+#boost-panel{margin-top:30px;border-top:1px solid var(--ink);padding-top:24px}
+#boost-panel h3{font-size:23px;letter-spacing:-.05em}
+#boost-note{margin:12px 0 20px;max-width:760px}
+.boost-paging{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:20px}
+.boost-paging button{background:none;border:0;color:var(--ink);cursor:pointer;text-decoration:underline;padding:8px 0}
+.boost-paging button:disabled{opacity:.5;cursor:default;text-decoration:none}
+#boost-key{color:var(--heat)}
+@media(max-width:790px){
+ .burn-breakdown>div{grid-template-columns:1fr 1fr;gap:8px}
+ .burn-breakdown .burn-head{display:none}
+ .burn-breakdown>div>:first-child{grid-column:1/-1;margin-bottom:7px}
+ .burn-breakdown b{display:contents;font-size:15px}
+ .burn-breakdown b::before{text-align:left;color:var(--dim);font-size:14px;font-weight:420;letter-spacing:0}
+ .burn-breakdown b:nth-child(2)::before{content:"SOL spent"}
+ .burn-breakdown b:nth-child(3)::before{content:"Bought"}
+ .burn-breakdown b:nth-child(4)::before{content:"Burned"}
+ #burn-all{font-size:15px}
+ .boost-paging{justify-content:space-between}
+}

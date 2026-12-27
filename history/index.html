@@ -51,7 +51,7 @@
   })
 })()</script>
 <link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
-<link rel="stylesheet" href="../style.css?v=bo21"></head>
+<link rel="stylesheet" href="../style.css?v=bo22"></head>
 <body data-root="../"><header class="top wrap"><a class="logo" href="../"><svg aria-hidden="true" width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path fill="currentColor" d="M3 12 17 2h7v25h9v6H3v-6h12V12l-12 8Z"/><path fill="#f55b18" d="M27 1h6v18h-6z"/></svg>BurnOne</a>
 <nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../rewards/">Rewards</a><a href="../history/" aria-current="page">Activity</a><a href="../analytics/">Analytics</a><a href="../proof/">Proof</a><a href="../rules/">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
@@ -62,8 +62,26 @@
 </svg></button>
 <button aria-label="Toggle navigation" id="menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button></div></header>
 <main class="wrap">
-<section class="lead"><h1>Activity</h1><p>Follow both BurnOne wallets on Solana. Each entry links to a finalized transaction.</p><div class="linkbar"><a href="../analytics/">Buyback analytics</a><a href="../analytics/#trail">Wallet breakdown</a><a href="../analytics/#replay">Replay the experiment</a></div></section><section id="ledger" data-wallet="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" data-start-slot="486182878" data-extra="Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" data-size="12">
-<div class="ledger-head"><h2>Buybacks &amp; Burns</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" href="https://solscan.io/account/GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq">GrVpM…Gt9jq</a><span>Wallet 2 <a href="https://solscan.io/account/Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" title="Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" target="_blank" rel="noopener noreferrer">Cj2xZ…QSnaL</a></span></div></div>
+<section class="lead"><h1>Activity</h1><p>Track BurnOne wallets and pump.fun BOOST separately on Solana. Each entry links to a finalized transaction.</p><div class="linkbar"><a href="../analytics/">Buyback analytics</a><a href="../analytics/#trail">Wallet breakdown</a><a href="../analytics/#replay">Replay the experiment</a></div></section><section id="supply-burns" hidden>
+<div class="heading"><h2>Buybacks &amp; Burns</h2><a id="burn-mint" target="_blank" rel="noopener noreferrer">Verify supply</a></div>
+<div class="burn-overview"><strong id="burn-share">…</strong><span id="burn-all">Checking finalized supply…</span></div>
+<div class="burn-breakdown">
+<div class="burn-head"><span>Source</span><span>SOL spent</span><span>$BURNONE bought</span><span>$BURNONE burned</span></div>
+<div><a href="#ledger" id="burn-count">BurnOne wallets</a><b id="own-paid"></b><b id="own-bought"></b><b id="own-burn"></b></div>
+<div><button type="button" id="boost-toggle" aria-controls="boost-panel" aria-expanded="false"></button><b id="boost-paid"></b><b id="boost-bought"></b><b id="boost-burn"></b></div>
+<div class="burn-combined"><span>Combined</span><b id="sum-paid"></b><b id="sum-bought"></b><b id="sum-burn"></b></div>
+</div>
+<div class="burn-meter" aria-hidden="true"><i id="bar-own"></i><i id="bar-boost"></i></div>
+<p id="burn-reconcile"></p>
+<div id="boost-panel" hidden>
+<div class="heading"><h3>pump.fun BOOST</h3><a id="boost-pool" target="_blank" rel="noopener noreferrer">PumpSwap pool</a></div>
+<p id="boost-note"></p>
+<div id="boost-list"></div>
+<div class="boost-paging"><button type="button" id="boost-prev">Previous</button><span id="boost-page" aria-live="polite"></span><button type="button" id="boost-next">Next</button></div>
+</div>
+</section>
+<section id="ledger" data-wallet="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" data-start-slot="486182878" data-extra="Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" data-size="12">
+<div class="ledger-head"><h2>BurnOne wallet activity</h2><div class="reserve">Reserve <strong id="balance">Checking…</strong> <a target="_blank" rel="noopener noreferrer" title="GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq" href="https://solscan.io/account/GrVpMYBjoBRzK73scmnR45F74q862SzYnZpUhdgGt9jq">GrVpM…Gt9jq</a><span>Wallet 2 <a href="https://solscan.io/account/Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" title="Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL" target="_blank" rel="noopener noreferrer">Cj2xZ…QSnaL</a></span></div></div>
 <div id="totals" class="facts" hidden></div>
 <div class="ledger-actions"><select id="wallet-filter" aria-label="Filter activity by wallet"><option value="-1">Both wallets</option><option value="0">Wallet 1 · Reserve</option><option value="1">Wallet 2 · GMGN</option></select><div id="filters" role="group" aria-label="Activity type" hidden><button aria-pressed="true">All</button><button aria-pressed="false">Buyback</button><button aria-pressed="false">Burn</button></div><button class="text" id="ledger-csv" disabled>Export all CSV</button></div>
 <p id="sync" role="status">Checking the official mint…</p>
@@ -82,6 +100,6 @@
 <script type="module" src="../common.js?v=bo7"></script>
 <script type="module" src="../official.js?v=bo13"></script>
 
-<script type="module" src="../activity.js?v=bo20"></script>
+<script type="module" src="../activity.js?v=bo22"></script>
 
 </body></html>
