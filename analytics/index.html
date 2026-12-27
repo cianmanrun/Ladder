@@ -6,7 +6,7 @@
 <meta name="description" content="BurnOne · The $1 Experiment. Two curves. One experiment. Can buybacks and burns bring them together at one dollar? Compare Solana tokens and verify burns on-chain.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../img/mark.svg"><link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/geist.woff2">
-<link rel="stylesheet" href="../style.css?v=bo19"></head>
+<link rel="stylesheet" href="../style.css?v=bo20"></head>
 <body data-root="../"><header class="top wrap"><a class="logo" href="../"><img src="../img/mark.svg" alt="" width="32" height="32">BurnOne</a>
 <nav id="nav" aria-label="Main"><a href="../launch/">Launch</a><a href="../coins/">Coins</a><a href="../rewards/">Rewards</a><a href="../history/">Activity</a><a href="../analytics/" aria-current="page">Analytics</a><a href="../proof/">Proof</a><a href="../rules/">Rules</a></nav><div class="actions"><a id="burnone-x" href="https://x.com/burnonecoin" target="_blank" rel="noopener noreferrer" title="BurnOne on X" aria-label="BurnOne on X"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.9 2H22l-7.1 8.1L23.2 22h-6.5l-5.1-7.3L5.2 22H2.1L10 12.9 2 2h6.7l4.7 6.4zM17.8 20h1.8L7.7 3.9h-2z"/></svg></a>
 <div class="token-actions"><a class="pump-buy" href="https://pump.fun/" target="_blank" rel="noopener noreferrer" title="Open pump.fun homepage">Buy $BURNONE</a><button type="button" class="official-ca" aria-label="Official $BURNONE address to be announced" disabled>CA TBA</button></div>
@@ -14,7 +14,7 @@
 <main class="wrap"><section class="lead an-intro">
 <h1>Buyback analytics</h1>
 <p>What does it cost to buy back another <em>1%</em> of $BURNONE? Each full interval covers 10 million tokens from the original billion.</p>
-<div class="linkbar"><a href="#replay">Replay the experiment</a><a href="#method">Calculation notes</a><a href="../history/">Wallet activity</a></div>
+<div class="linkbar"><a href="#trail">From buyback to burn</a><a href="#replay">Replay the experiment</a><a href="#method">Calculation notes</a><a href="../history/">Wallet activity</a></div>
 <p id="an-state" role="status">Checking the official mint…</p>
 </section>
 <div id="analysis" hidden>
@@ -29,8 +29,42 @@
 </div>
 <aside id="an-detail" aria-live="polite"></aside>
 </div>
+<details id="an-compare" hidden><summary>Compare two completed intervals</summary>
+<div class="tr-controls"><label>First interval<select id="an-first"></select></label>
+<label>Second interval<select id="an-second"></select></label>
+<button class="text" id="an-swap">Swap intervals</button></div>
+<div id="an-result" aria-live="polite"></div>
+</details>
 <details id="an-receipts"><summary id="an-summary">Underlying transactions</summary><div id="an-parts"></div></details>
 </section>
+<section class="an-block" id="trail">
+<div class="heading"><h2>From buyback to burn</h2><button class="text" id="tr-export">Export matches CSV</button></div>
+<p>How much of each wallet’s buying is covered by later burns? Match the oldest purchases first, within the same wallet. This accounting estimate cannot identify individual tokens.</p>
+<div class="tr-stats" id="tr-stats"></div>
+<div id="tr-wallets"></div>
+<div class="tr-line"><span id="tr-status" role="status"></span><button class="text" id="tr-refresh">Refresh balances</button></div>
+<p class="tr-note">The gap is purchases minus burns. The balance is a separate read of the associated token account on Solana. Transfers and other accounts can make these numbers differ.</p>
+<div class="tr-check">
+<h3>Supply check</h3>
+<div id="tr-supply"></div>
+<p class="tr-note">Starting supply minus the current mint supply, compared with burns in our ledger. Any difference is unattributed and can include activity outside these wallets or a delay in indexing.</p>
+</div>
+<div id="receipt-trail">
+<h3>Trace a receipt</h3>
+<div class="tr-controls">
+<label>Wallet<select id="tr-wallet"><option value="">Both wallets</option></select></label>
+<label>Show<select id="tr-type"><option value="all">All receipts</option><option>Buyback</option><option>Burn</option><option value="open">Unmatched purchases</option><option value="excess">Unmatched burns</option></select></label>
+<label>Transaction<input id="tr-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search by signature" maxlength="110"></label>
+<button class="text" id="tr-clear">Reset</button>
+</div>
+<div id="tr-view">
+<div><div id="tr-list"></div><div class="tr-pager"><button class="plain" id="tr-prev">Prev</button><span id="tr-pages"></span><button class="plain" id="tr-next">Next</button></div></div>
+<aside id="tr-detail" aria-live="polite"></aside>
+</div>
+<div id="tr-feedback" role="status"></div>
+</div>
+</section>
+
 <section id="replay" class="an-block">
 <div class="heading"><h2>Replay the experiment</h2><span id="an-step"></span></div>
 <p>Follow the two wallets, one event at a time. A buyback leaves the $1 target unchanged. A burn lowers it by one dollar for every token destroyed.</p>
@@ -57,6 +91,7 @@
 <ol class="steps">
 <li><b>Cost &amp; price</b><span>Both wallets count. We use the SOL spent inside each verified swap, excluding the launch purchase, network fees and unrelated tips. Average price is total allocated SOL divided by tokens bought.</span></li>
 <li><b>Split trades</b><span>When a swap crosses a 10M boundary, each interval receives its proportional cost, rounded to the nearest lamport. The last part receives the remainder. Open intervals show actual purchases so far.</span></li>
+<li><b>Matching burns</b><span>Each burn draws from earlier purchases by the same wallet, oldest first. Unmatched burns stay separate. This convention ignores transfers. The median wait is weighted by matched token quantity, excluding pairs without valid timestamps.</span></li>
 <li><b>Time &amp; order</b><span>The clock starts at the first buyback or the preceding interval’s completion and stops at the last included purchase. Replay advances by event, ordered by slot. Ties use signature order, with a purchase before a burn in the same transaction.</span></li>
 <li><b>What changed?</b><span>Start with one billion tokens and subtract only finalized burns signed by the two tracked wallets. The result at $1 is a reference valuation. Other holders’ burns can lower the actual supply further. This is not a price forecast.</span></li>
 </ol>
@@ -74,7 +109,7 @@
 <footer class="wrap"><span>BurnOne · $BURNONE</span><div><a href="../rules/">Method</a><a href="../proof/">Verify</a><a href="https://github.com/cianmanrun/Ladder" target="_blank" rel="noopener">GitHub</a></div></footer>
 <script type="module" src="../common.js?v=bo7"></script>
 <script type="module" src="../official.js?v=bo13"></script>
-<script type="module" src="../analytics.js?v=bo18"></script>
-<script type="module" src="../activity.js?v=bo19"></script>
+<script type="module" src="../analytics.js?v=bo20"></script>
+<script type="module" src="../activity.js?v=bo20"></script>
 
 </body></html>

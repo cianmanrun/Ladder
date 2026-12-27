@@ -1,5 +1,6 @@
 import { $, root, link, abbr, table } from './common.js?v=bo7'
 import { formatUnits } from './ledger.mjs?v=bo16'
+import { startTrail } from './trail.js?v=1'
 import { BLOCK, ORIGINAL, analyse, elapsed, price } from './analytics.mjs'
 const tokens = n => formatUnits(n,6)
 const sol = n => formatUnits(n,9)
@@ -20,6 +21,33 @@ function duration(seconds){
   return (h?h+'h ':'')+(h||m?m+'m ':'')+seconds%60+'s'
 }
 let blocks=[], frames=[], selection=-1, position=0, clock, mint, fingerprint, selectedByUser=false
+const trail=startTrail({tokens,sol,tx,stamp,duration,seek:i=>{
+  pause()
+  show(i)
+  $('an-range').focus({preventScroll:true})
+  $('replay').scrollIntoView()
+}})
+function compare(){
+  const a=blocks[Number($('an-first').value)],b=blocks[Number($('an-second').value)]
+  if(!a||!b||a===b){
+    $('an-result').textContent='Choose two different intervals.'
+    return
+  }
+  const delta=b.cost-a.cost
+  const difference=(delta<0n?'−':delta>0n?'+':'')+sol(delta<0n?-delta:delta)
+  const ratio=a.cost? (Number(b.cost)/Number(a.cost)).toFixed(2)+'× the cost of '+caption(a.index):'No cost ratio available'
+  $('an-result').innerHTML=table(['Interval','Total SOL','Avg. SOL / token','Elapsed','Buybacks'],[a,b].map(x=>[
+    caption(x.index),sol(x.cost),price(x.cost,x.units),duration(elapsed(x)),x.parts.length
+  ]))+'<p>'+caption(b.index)+' · '+difference+' SOL · '+ratio+'</p>'
+}
+$('an-first').onchange=$('an-second').onchange=compare
+$('an-swap').onclick=()=>{
+  const first=$('an-first'),second=$('an-second')
+  const value=first.value
+  first.value=second.value
+  second.value=value
+  compare()
+}
 function choose(i){
   selection=i
   for (const [j,el] of [...$('an-bars').children].entries()) el.setAttribute('aria-pressed',String(j===i))
@@ -51,6 +79,17 @@ function chart(){
   const complete=blocks.slice(0,total)
   const cheap=complete.reduce((a,b)=>!a||b.cost<a.cost?b:a,null)
   const high=complete.reduce((a,b)=>!a||b.cost>a.cost?b:a,null)
+  $('an-compare').hidden=total<2
+  if(total>=2){
+    for(const [id,initial] of [['an-first',cheap.index],['an-second',cheap===high?1:high.index]]){
+      const field=$(id)
+      if(field.length===total)continue
+      const previous=field.value
+      field.replaceChildren(...complete.map(b=>new Option(caption(b.index),b.index)))
+      field.value=previous!==''&&Number(previous)<total?previous:String(initial)
+    }
+    compare()
+  }
   $('an-comparison').textContent=total>1 && cheap.cost>0n && high.cost>cheap.cost?
     'Buying '+caption(high.index)+' cost '+(Number(high.cost)/Number(cheap.cost)).toFixed(2)+'× as much as '+caption(cheap.index)+'. Both intervals cover 10M tokens.':
     'Select a bar to inspect the purchase price, elapsed time and receipts.'
@@ -145,6 +184,11 @@ $('an-skip').onclick=()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 function reset(){
   pause()
+  trail.clear()
+  $('an-first').replaceChildren()
+  $('an-second').replaceChildren()
+  $('an-result').replaceChildren()
+  $('an-compare').open=false
   frames=[];blocks=[];selection=-1;selectedByUser=false;position=0;fingerprint=''
   $('analysis').hidden=true
   $('an-receipts').open=false
@@ -154,6 +198,7 @@ window.addEventListener('burnone:analysis',({detail:s})=>{
   if(mint!==s.mint){reset();mint=s.mint}
   const status=$('an-state')
   status.textContent=s.message
+  trail.sync(s.synced)
   if(!s.ready)return
   const next=s.rows.map(r=>r.sig+r.wallet+r.kind).join('|')
   if(!s.rows.length){reset();return}
@@ -167,10 +212,11 @@ window.addEventListener('burnone:analysis',({detail:s})=>{
     $('analysis').hidden=false
     $('intervals').hidden=!blocks.length
     if(blocks.length)chart()
+    trail.update(mint,s.wallets,frames)
     $('an-range').max=frames.length-1
     $('an-play').disabled=frames.length<2
     curve()
-    if (!previous && ['#replay','#intervals','#method'].includes(location.hash)) {
+    if (!previous && ['#replay','#intervals','#method','#receipt-trail','#trail','#an-compare'].includes(location.hash)) {
       document.querySelector(location.hash).scrollIntoView({behavior:'instant'})
     }
     const kept=frames.findIndex(f=>f.r===previous)
