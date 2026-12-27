@@ -133,8 +133,8 @@ function curve(){
   $('an-low').hidden=!frames.at(-1).burned
   $('an-curve').innerHTML='<svg viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true">'+
     '<defs><clipPath id="past"><rect id="an-past" height="180"/></clipPath></defs>'+
-    '<path d="'+d+'" stroke="#dededb"/><path d="'+d+'" stroke="#ec5414" clip-path="url(#past)"/>'+
-    '<path id="an-marker" stroke="#111" stroke-dasharray="3 4"/>'+
+    '<path d="'+d+'" stroke="var(--chart-rule, #dededb)"/><path d="'+d+'" stroke="var(--chart-accent, #ec5414)" clip-path="url(#past)"/>'+
+    '<path id="an-marker" stroke="var(--chart-ink, #111)" stroke-dasharray="3 4"/>'+
     '</svg><i id="an-dot"></i>'
 }
 function show(i){

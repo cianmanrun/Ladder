@@ -1,5 +1,5 @@
 import { onToken } from './official.js?v=bo13'
-import { emptyPlot, resetCap, setWindow, setPrices, readSample, curveSample, addSample, cachedPool } from './cap-chart.js?v=bo18'
+import { emptyPlot, resetCap, setWindow, setPrices, readSample, curveSample, addSample, cachedPool } from './cap-chart.js?v=bo21'
 import { $, request, valid } from './common.js?v=bo7'
 const panel = $('trading')
 let mint = '',
@@ -30,8 +30,8 @@ let current = '24h',
   xs = [],
   hover = -1,
   lastFetch = 0
-const orange = '#e85211'
-function label(x, y, t, align = 'start', fill = '#666', size = 12, weight = 400) {
+const orange = 'var(--chart-accent, #e85211)'
+function label(x, y, t, align = 'start', fill = 'var(--chart-dim, #666)', size = 12, weight = 400) {
   return (
     '<text x="' +
     x +
@@ -50,7 +50,7 @@ function label(x, y, t, align = 'start', fill = '#666', size = 12, weight = 400)
     '</text>'
   )
 }
-function line(x, y, end, b, color = '#ddd', width = 1, dash = '') {
+function line(x, y, end, b, color = 'var(--chart-grid, #ddd)', width = 1, dash = '') {
   return (
     '<path d="M' +
     x +
@@ -95,12 +95,12 @@ function inspect(i) {
   c.style.top = (y < 58 ? y + 14 : y - 44) + 'px'
   const l = $('probe')
   l.innerHTML =
-    line(x, 8, x, $('series').clientHeight - 27, '#888', 1, '3 3') +
+    line(x, 8, x, $('series').clientHeight - 27, 'var(--chart-rule, #888)', 1, '3 3') +
     '<circle cx="' +
     x +
     '" cy="' +
     y +
-    '" r="4" fill="#171717" stroke="#fff" stroke-width="1.5"/>'
+    '" r="4" fill="var(--chart-ink, #171717)" stroke="var(--surface, #fff)" stroke-width="1.5"/>'
   l.setAttribute('visibility', 'visible')
 }
 const actions = []
@@ -240,8 +240,8 @@ function plot() {
   for (let k = 0; k <= 4; k++) {
     const y = top + ((bottom - top) * k) / 4
     svg +=
-      line(left, y, right, y, '#ededed') +
-      label(w - 1, y + 4, '$' + fmt(hi - ((hi - lo) * k) / 4, 4), 'end', '#626262', w < 450 ? 10.5 : 12)
+      line(left, y, right, y, 'var(--chart-grid, #ededed)') +
+      label(w - 1, y + 4, '$' + fmt(hi - ((hi - lo) * k) / 4, 4), 'end', 'var(--chart-dim, #626262)', w < 450 ? 10.5 : 12)
   }
   const steps = w < 450 ? 3 : 5
   for (let k = 0; k <= steps; k++) {
@@ -251,14 +251,14 @@ function plot() {
       h - 4,
       x1 - x0 > 86400 ? smallDate(t) : clock(t),
       k === 0 ? 'start' : k === steps ? 'end' : 'middle',
-      '#666',
+      'var(--chart-dim, #666)',
       11,
     )
   }
   const [x, y] = xs.at(-1)
   const d = 'M' + xs.map(([a, b]) => a.toFixed(2) + ' ' + b.toFixed(2)).join(' L')
   if (!candles)
-    svg += '<path d="' + d + ' V' + bottom + ' H' + left + ' Z" fill="#f26018" fill-opacity=".09"/>'
+    svg += '<path d="' + d + ' V' + bottom + ' H' + left + ' Z" fill="var(--chart-accent, #f26018)" fill-opacity=".09"/>'
   let levelCount = 0
   if (levels)
     for (const n of [10, 20, 30, 40]) {
@@ -274,13 +274,13 @@ function plot() {
         '% from high · ' +
         dollars(v) +
         '</title>' +
-        line(left, sy, right, sy, '#bbb', 1.4, '5 3') +
+        line(left, sy, right, sy, 'var(--chart-rule, #bbb)', 1.4, '5 3') +
         '<rect x="' +
         (right - 41) +
         '" y="' +
         (sy - 8) +
-        '" width="41" height="16" fill="#efefec"/>' +
-        label(right - 4, sy + 4, '−' + n + '%', 'end', '#444', 11, 500) +
+        '" width="41" height="16" fill="var(--chart-label, #efefec)"/>' +
+        label(right - 4, sy + 4, '−' + n + '%', 'end', 'var(--chart-ink, #444)', 11, 500) +
         '</g>'
     }
   $('level-key').hidden = !levels || !levelCount
@@ -288,7 +288,7 @@ function plot() {
   if (candles) {
     const cw = Math.max(1, Math.min(9, ((right - left) * 0.7) / points.length))
     points.forEach((p) => {
-      const c = p.v >= p.o ? '#141414' : orange,
+      const c = p.v >= p.o ? 'var(--chart-ink, #141414)' : orange,
         xx = px(p.t)
       svg +=
         line(xx, py(p.h), xx, py(p.l), c, 1) +
@@ -348,13 +348,13 @@ function plot() {
           xx +
           '" cy="' +
           yy +
-          '" r="5.6" fill="white"/><circle cx="' +
+          '" r="5.6" fill="var(--surface, white)"/><circle cx="' +
           xx +
           '" cy="' +
           yy +
           '" r="3.7" fill="' +
-          (r.buy ? '#101010' : 'white') +
-          '" stroke="#101010" stroke-width="1.6"/></g>'
+          (r.buy ? 'var(--chart-ink, #101010)' : 'var(--surface, white)') +
+          '" stroke="var(--chart-ink, #101010)" stroke-width="1.6"/></g>'
         if (sorted.length >= (w < 450 ? 7 : 14)) break
       }
   }
@@ -365,7 +365,7 @@ function plot() {
     if (index < 0 || b.t >= points[index].t + step) continue
     const [xx, yy] = xs[index]
     if (b.kind==='Buyback') {
-      svg+='<a href="https://solscan.io/tx/'+b.sig+'" target="_blank" rel="noopener noreferrer" data-buy-proof="" aria-label="Verify buyback"><title>Buyback · '+clock(b.t)+' UTC</title><path fill="#ec5414" stroke="white" d="M'+xx+' '+(yy+6)+' l-6 9 h12 Z"/></a>'
+      svg+='<a href="https://solscan.io/tx/'+b.sig+'" target="_blank" rel="noopener noreferrer" data-buy-proof="" aria-label="Verify buyback"><title>Buyback · '+clock(b.t)+' UTC</title><path fill="var(--chart-accent, #ec5414)" stroke="var(--surface, white)" d="M'+xx+' '+(yy+6)+' l-6 9 h12 Z"/></a>'
       buyCount++
       continue
     }
@@ -380,7 +380,7 @@ function plot() {
       (xx - 8) +
       '" y="' +
       Math.max(1,yy - 17) +
-      '" width="16" height="8" stroke="white" stroke-width="1.5" fill="#131313"/></a>'
+      '" width="16" height="8" stroke="var(--surface, white)" stroke-width="1.5" fill="var(--chart-ink, #131313)"/></a>'
     burnCount++
   }
   $('burn-key').hidden = burnCount === 0
@@ -395,7 +395,7 @@ function plot() {
     x +
     '" cy="' +
     y +
-    '" r="4" fill="white" stroke="' +
+    '" r="4" fill="var(--surface, white)" stroke="' +
     orange +
     '" stroke-width="2.5"/><g id="probe" pointer-events="none"></g>'
   $('trace').innerHTML =
